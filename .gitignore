@@ -9,3 +9,11 @@ gurobi.lic
 # OS / editor
 .DS_Store
 .ipynb_checkpoints/
+skills/system/run-workflow/
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

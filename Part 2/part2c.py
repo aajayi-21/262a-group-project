@@ -1,8 +1,8 @@
 """Part 2(c): the subgradient method on the Lagrangian dual of (CFL).
 
-    python part2.py          # family S
-    python part2.py L        # family L
-    python part2.py S L      # both
+    python part2c.py          # family S
+    python part2c.py L        # family L
+    python part2c.py S L      # both
 
 For each instance (seeds 401, 402, 403; ratios 2, 4, 8) the script computes
     z_lp_cfl, z_lp_cflp   LP bounds of (CFL) and (CFL+)
@@ -10,10 +10,9 @@ For each instance (seeds 401, 402, 403; ratios 2, 4, 8) the script computes
                           ip_optimal says whether Gurobi proved it optimal,
                           ip_bound is Gurobi's lower bound)
     w_star                best Lagrangian bound of the subgradient method
-and writes results/part2c_<family>.csv.  For family S it also plots the
-convergence on seed 401, ratio 4 in results/part2c_convergence.png.
+and writes results/part2c_<family>.csv.
 
-Subgradient settings: lambda^0_j = min_i c_ij; Polyak step
+Subgradient settings: lambda^0_j = -min_i c_ij; Polyak step
 t_k = mu_k (UB - w_k) / ||g_k||^2 with UB = z_ip; mu_0 = 2, halved after 25
 iterations without improvement; stop at mu < 1e-4, g = 0 or 3000 iterations.
 """
@@ -32,7 +31,6 @@ from lagrangian import arrays, subgradient                    # noqa: E402
 SEEDS = (401, 402, 403)
 RATIOS = (2, 4, 8)
 IP_TIME_LIMIT = 600          # seconds per IP
-PLOT = ('S', 401, 4)
 
 
 def solve_ip(M, time_limit):
@@ -49,7 +47,7 @@ def solve_ip(M, time_limit):
 
 
 def run(fam):
-    rows, plot_history = [], None
+    rows = []
     for seed in SEEDS:
         for ratio in RATIOS:
             inst = family(fam, ratio=ratio, seed=seed)
@@ -59,10 +57,8 @@ def run(fam):
 
             c, f, q, d = arrays(inst)
             t = time.time()
-            w_star, _, history, iters = subgradient(c, f, q, d, c.min(axis=0), UB=z_ip)
+            w_star, _, _, iters = subgradient(c, f, q, d, -c.min(axis=0), UB=z_ip)
             t_sg = time.time() - t
-            if (fam, seed, ratio) == PLOT:
-                plot_history = history
 
             rows.append(dict(
                 family=fam, seed=seed, ratio=ratio,
@@ -75,39 +71,14 @@ def run(fam):
             print(f"{fam} s{seed} r{ratio}: LP(CFL) {r['z_lp_cfl']}  LP(CFL+) {r['z_lp_cflp']}  "
                   f"w* {r['w_star']}  z_IP {r['z_ip']}{'' if ip_opt else ' (time limit)'}  "
                   f"iters {iters}", flush=True)
-    return rows, plot_history
-
-
-def plot(history, w_ref, path):
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    best = [max(history[:k + 1]) for k in range(len(history))]
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.plot(history, lw=0.8, color='0.6', label=r'$w(\lambda^k)$')
-    ax.plot(best, lw=1.6, color='C0', label='best so far')
-    for value, label, style in w_ref:
-        ax.axhline(value, ls=style, lw=1, color='k', label=label)
-    lo, hi = min(v for v, _, _ in w_ref), max(v for v, _, _ in w_ref)
-    ax.set_ylim(lo - 0.3 * (hi - lo), hi + 0.15 * (hi - lo))
-    ax.set_xlabel('iteration k')
-    ax.set_ylabel('Lagrangian bound')
-    ax.set_title(f'Subgradient method, family {PLOT[0]}, seed {PLOT[1]}, ratio {PLOT[2]}')
-    ax.legend(loc='lower right', fontsize=8)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
+    return rows
 
 
 if __name__ == '__main__':
     os.makedirs('results', exist_ok=True)
     for fam in sys.argv[1:] or ['S']:
-        rows, history = run(fam)
+        rows = run(fam)
         with open(os.path.join('results', f'part2c_{fam}.csv'), 'w', newline='') as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
-        if history is not None:
-            r = next(r for r in rows if (r['seed'], r['ratio']) == PLOT[1:])
-            plot(history, [(r['z_ip'], r'$z^*_{IP}$', '-'), (r['z_lp_cflp'], 'LP (CFL+)', '--'),
-                           (r['z_lp_cfl'], 'LP (CFL)', ':')],
-                 os.path.join('results', 'part2c_convergence.png'))

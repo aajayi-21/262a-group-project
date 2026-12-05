@@ -1,0 +1,312 @@
+% !TeX root = main.tex
+\setcounter{section}{1}
+\section{Lagrangian relaxation}\label{sec:part-two}
+
+\noindent Code and results: \url{https://github.com/aajayi-21/262a-group-project}
+
+\subsection{Site decomposition and greedy evaluation}
+% Add the derivation and implementation of w(lambda).
+According to the document, this is the original MILP (CFL)
+
+\begin{mini!}|s|
+    {x,y}{\sum_{i\in I} f_i y_i + \sum_{i\in I}\sum_{j\in J} c_{ij}x_{ij}}{}{}
+    \addConstraint{\sum_{i\in I} x_{ij}}{= d_j}{\quad j\in J}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
+    \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
+    \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
+\end{mini!}
+
+We can relax constraint (1b) and simplify to get ($\lambda$ is free)
+
+\begin{mini!}|s|
+    {x,y}{\sum_{i\in I} f_i y_i + \sum_{i\in I}\sum_{j\in J} (c_{ij} + \lambda_{j})x_{ij} - \sum_{j \in J}\lambda_{j}d_{j}}{}{w(\lambda) =}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
+    \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
+    \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
+\end{mini!}
+
+We can see that the problem is really $|I|$ separate problems,
+\[w(\lambda) = \sum_{i \in I}w_{i}(\lambda) - \sum_{j \in J}\lambda_{j}d_{j},\]
+where for each $i$ we have the problem
+
+\begin{mini!}|s|
+    {x,y}{f_i y_i + \sum_{j\in J} (c_{ij} + \lambda_{j})x_{ij}}{}{w_{i}(\lambda) =}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{}
+    \addConstraint{y_i}{\in \{0,1\}}{}
+    \addConstraint{x_{ij}}{\geq 0}{\quad j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad j\in J}
+\end{mini!}
+
+Here, we have a simple way to solve. If $y_{i} = 1$, we have
+
+\begin{mini!}|s|
+    {x}{f_i+ \sum_{j\in J} (c_{ij} + \lambda_{j})x_{ij}}{}{}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i}{}
+    \addConstraint{x_{ij}}{\geq 0}{\quad j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad j\in J}
+\end{mini!}
+
+This is a continuous knapsack problem. For site $i$, sort the customers in increasing
+order of $c_{ij}+\lambda_j$, breaking ties arbitrarily. Start with remaining capacity
+$r=q_i$. For each customer $j$ in that order, set
+\[
+\hat{x}_{ij}(\lambda)=
+\begin{cases}
+\min\{d_j,r\} & \text{if } c_{ij}+\lambda_j<0,\\
+0 & \text{otherwise},
+\end{cases}
+\qquad r \gets r-\hat{x}_{ij}(\lambda).
+\]
+Each unit uses one unit of capacity, so shifting a unit from a more expensive customer
+to a cheaper one with unmet demand reduces the objective. At a zero coefficient we choose
+to ship zero.
+
+If $y_i=1$, the optimal value is
+\[
+a_i(\lambda)=f_i+\sum_{j\in J}(c_{ij}+\lambda_j)\hat{x}_{ij}(\lambda).
+\]
+If $y_i=0$, all shipments are zero and the value is zero. Thus
+\[
+w_i(\lambda)=\min\{0,a_i(\lambda)\}.
+\]
+\subsection{Concavity and a supergradient}
+
+We will prove $w(\lambda)$ is a concave function in $\lambda$.
+
+\textbf{Proof}:
+
+We know $w(\lambda) = \sum_{i \in I}w_{i}(\lambda) - \sum_{j \in J}\lambda_{j}d_{j}$. Because the second term is
+affine in $\lambda$, we must prove that each $w_{i}(\lambda)$ is concave in $\lambda$. Select any $w_{i}(\lambda)$.
+The objective function of the minimization is affine in $\lambda$, so it is concave. For each $x$ and $y_{i}$, the objective function is affine and concave in $\lambda$.
+This means we are finding the pointwise minimum of a set of concave functions in $\lambda$. This means the minimization itself is a concave function (from class).
+Thus $w(\lambda)$ is concave in $\lambda$ because it is the sum of functions that are concave in $\lambda$.
+
+\qed
+
+
+Now we can find a supergradient $\gamma$ of $w$ at $\bar{\lambda}$. A supergradient at $\bar{\lambda}$ is a $\gamma \in \partial^{+}w(\bar{\lambda})$ such that
+
+\[w(\lambda) \leq w(\bar{\lambda}) + \gamma^{T}(\lambda - \bar{\lambda})\] for all $\lambda$.
+
+By Proposition 4.9.1 from lecture, any optimal solution $(\bar{x},\bar{y})$ at
+$\bar{\lambda}$ gives a supergradient. Using the greedy shipments from Problem 1, we get
+\[
+\gamma_j=\sum_{i\in I}\bar{x}_{ij}-d_j
+        =\sum_{i\in I:\,\bar{y}_i=1}\hat{x}_{ij}(\bar{\lambda})-d_j,
+\qquad j\in J.
+\]
+Here we can take $\bar{y}_i=1$ if $a_i(\bar{\lambda})<0$ and $\bar{y}_i=0$ otherwise.
+
+\subsection{Subgradient method and bounds}
+% Compare with CFL and CFL+ LP bounds and the IP optimum for S and L.
+% Part 2(c): subgradient method.  Needs \usepackage{booktabs, graphicx, amsmath, amssymb}.
+
+\paragraph{Method.}
+We maximize $w$ with the subgradient algorithm of Section~4.9.2, evaluating $w(\lambda)$ by the greedy rule of (a) and taking the supergradient $\gamma_j = \sum_{i\in I} \bar{x}_{ij} - d_j$ of (b). Because the relaxed demand constraints are equalities, $\lambda \in \mathbb{R}^{|J|}$ is free and no projection is needed; we choose to update using the Polyak step
+\[
+  \lambda^{k+1} = \lambda^k + \theta_k \frac{\gamma^k}{\|\gamma^k\|},
+  \qquad
+  \theta_k = \mu_k \, \frac{z^*_{IP} - w(\lambda^k)}{\|\gamma^k\|}.
+\]
+We start at $\lambda^0_j = -\min_{i\in I} c_{ij}$, set $\mu_0 = 2$ and halve $\mu$ after 25 iterations without improvement of the best bound to ensure convergence progress. We stop when $\gamma^k = 0$, when $\mu_k < 10^{-4}$, or after 3000 iterations, and report $w^* = \max_k w(\lambda^k)$. 
+\paragraph{Prediction.}
+We expect $w^*$ to equal the LP bound of (CFL+). With the bounds $x_{ij} \le d_j$, each site's Lagrangian problem has the constraints of the set $X$ from Part~1(c), whose convex hull is the (CFL+) formulation of one site; therefore the Lagrangian dual should give the same bound as the LP relaxation of (CFL+). Supposing it is equal to the LP bound of (CFL+), since (CFL+) adds $x_{ij} \leq d_jy_i$ to (CFL), we expect $w^*$ to lie above the LP bound of (CFL), and below $z^*_{IP}$ by the integrality gap of (CFL+).
+
+\paragraph{Results.}
+The results on Github reports $w^*$ with the LP bounds of (CFL) and (CFL+) and $z^*_{IP}$ on the nine instances of each family.
+
+% \begin{table}[ht]
+% \centering
+% \small
+% \setlength{\tabcolsep}{3.5pt}
+% \caption{Lagrangian bound $w^*$ against the LP bounds of (CFL) and (CFL+) and $z^*_{IP}$}
+% \begin{tabular}{llrrrrrr}  
+% \toprule
+% Family & Seed & Ratio & LP (CFL) & LP (CFL+) & $w^*$ & $z^*_{IP}$ & Gap (\%) \\
+% \midrule
+% S & 401 & 2 & 61{,}894.36 & 62{,}844.21 & 62{,}843.98 & 63{,}699.85 & 1.34 \\
+% S & 401 & 4 & 47{,}398.67 & 51{,}981.17 & 51{,}981.08 & 52{,}223.28 & 0.46 \\
+% S & 401 & 8 & 37{,}509.66 & 50{,}992.75 & 50{,}990.96 & 51{,}412.51 & 0.82 \\
+% S & 402 & 2 & 63{,}105.84 & 63{,}996.23 & 63{,}996.19 & 65{,}554.98 & 2.38 \\
+% S & 402 & 4 & 48{,}511.22 & 53{,}389.29 & 53{,}387.10 & 54{,}061.96 & 1.25 \\
+% S & 402 & 8 & 38{,}046.80 & 49{,}412.18 & 49{,}407.59 & 49{,}586.27 & 0.36 \\
+% S & 403 & 2 & 63{,}733.05 & 64{,}809.21 & 64{,}809.19 & 65{,}554.46 & 1.14 \\
+% S & 403 & 4 & 47{,}944.35 & 52{,}254.92 & 52{,}254.85 & 52{,}526.01 & 0.52 \\
+% S & 403 & 8 & 37{,}783.51 & 48{,}887.23 & 48{,}885.07 & 48{,}894.72 & 0.02 \\
+% \midrule
+% L & 401 & 2 & 287{,}981.78 & 289{,}620.73 & 289{,}620.45 & 290{,}099.32 & 0.17 \\
+% L & 401 & 4 & 211{,}845.34 & 221{,}308.78 & 221{,}307.28 & 221{,}801.02 & 0.22 \\
+% L & 401 & 8 & 160{,}854.87 & 190{,}122.46 & 190{,}119.84 & 191{,}632.49 & 0.79 \\
+% L & 402 & 2 & 283{,}835.85 & 285{,}640.61 & 285{,}640.31 & 286{,}139.82 & 0.17 \\
+% L & 402 & 4 & 210{,}702.61 & 221{,}167.82 & 221{,}163.21 & 222{,}115.72$^\dagger$ & $\le$ 0.43 \\
+% L & 402 & 8 & 159{,}273.54 & 187{,}418.94 & 187{,}417.72 & 189{,}733.04$^\dagger$ & $\le$ 1.22 \\
+% L & 403 & 2 & 289{,}770.80 & 291{,}045.85 & 291{,}045.34 & 291{,}542.51 & 0.17 \\
+% L & 403 & 4 & 213{,}848.46 & 224{,}211.11 & 224{,}210.09 & 225{,}071.39 & 0.38 \\
+% L & 403 & 8 & 162{,}591.35 & 192{,}892.46 & 192{,}887.01 & 194{,}071.74 & 0.61 \\
+% \bottomrule
+% \end{tabular}
+% \label{tab:part2c}
+% \end{table}
+
+\paragraph{Discussion.}
+Our prediction holds: in all 18 instances, $w^*$ lies within $0.01\%$ of the LP bound of (CFL+) and above the LP bound of (CFL). Since each site's Lagrangian problem has the same minimum over $X$ as over its convex hull, $w(\lambda)$ is the Lagrangian of the LP relaxation of (CFL+), and by Proposition~4.8.3 its maximum is $z_{LP}(\text{CFL+})$. The remaining $0.01\%$ is the tolerance of the subgradient method, and the gap to $z^*_{IP}$, from $0.02\%$ to $2.4\%$, is the integrality gap of (CFL+).
+
+\subsection{Removing shipment bounds and using LP dual values}
+\paragraph{Method.}
+With no upper bound on each $x_{ij}$, an open site ships its whole capacity to its customer $j^*$ of lowest $c_{ij} + \lambda_j$ if this reduced cost is negative, and nothing otherwise, so
+\[
+  a_i(\lambda) = f_i + q_i \min\Big(0,\ \min_{j\in J} (c_{ij} + \lambda_j)\Big),
+\]
+with $w(\lambda)$ and $\gamma$ as in (a) and (b). We run the subgradient method of (c) except that $\mu$ is halved after 200 iterations without improvement instead of 25, with at most 20{,}000 iterations. We start at $\lambda^0_j = -\min_{i\in I} c_{ij}$, then warm-start at $\lambda^{LP} = -\pi$, where $\pi$ are the optimal duals of the demand constraints in the LP relaxation of (CFL+). We try the warm-start with and without the bounds.
+
+\paragraph{Prediction.}
+Without the bounds, each site keeps only $\sum_j x_{ij} \le q_i y_i$ and $x_{ij} \ge 0$, whose convex hull is the (CFL) formulation of one site, so we expect $w^*$ to drop from the LP bound of (CFL+) to that of (CFL). With the bounds, $\lambda^{LP}$ should be an optimal multiplier, so we expect $w(\lambda^{LP}) = z_{LP}(\text{CFL+})$ and no later iterate to do better. Without the bounds, we expect $\lambda^{LP}$ to be far from optimal since the (CFL+) and converge in more iterations.
+
+\paragraph{Results.}
+The results on Github reports $w^*$ without the bounds with the LP bound of (CFL), and, for the start at $\lambda^{LP}$, $w(\lambda^{LP})$ with and without the bounds and the lowest $w(\lambda^k)$ visited with the bounds.
+
+% \begin{table}[ht]
+% \centering
+% \small
+% \setlength{\tabcolsep}{3pt}
+% \caption{Lagrangian bound without $x_{ij} \le d_j$, and the method started at $\lambda^{LP}$}
+% \begin{tabular}{lllrrrrr}
+% \toprule
+%  & & & \multicolumn{2}{c}{Without $x_{ij} \le d_j$} & \multicolumn{3}{c}{Start at $\lambda^{LP}$} \\
+% \cmidrule(lr){4-5} \cmidrule(lr){6-8}
+% Family & Seed & Ratio & LP (CFL) & $w^*$ & $w(\lambda^{LP})$ & $w(\lambda^{LP})$
+%   & $\min_k w(\lambda^k)$ \\
+%  & & & & & bounds & no bounds & bounds \\
+% \midrule
+% S & 401 & 2 & 61{,}894.36 & 61{,}894.08 & 62{,}844.21 & 48{,}762.04 & 56{,}340.15 \\
+% S & 401 & 4 & 47{,}398.67 & 47{,}398.45 & 51{,}981.17 & 8{,}629.59 & 49{,}572.78 \\
+% S & 401 & 8 & 37{,}509.66 & 37{,}509.26 & 50{,}992.75 & $-$113{,}846.14 & 39{,}167.99 \\
+% S & 402 & 2 & 63{,}105.84 & 63{,}104.01 & 63{,}996.23 & 43{,}043.70 & 50{,}313.17 \\
+% S & 402 & 4 & 48{,}511.22 & 48{,}510.96 & 53{,}389.29 & $-$32.89 & 42{,}626.49 \\
+% S & 402 & 8 & 38{,}046.80 & 38{,}046.44 & 49{,}412.18 & $-$130{,}106.36 & 45{,}632.97 \\
+% S & 403 & 2 & 63{,}733.05 & 63{,}732.38 & 64{,}809.21 & 56{,}385.45 & 56{,}536.76 \\
+% S & 403 & 4 & 47{,}944.35 & 47{,}944.14 & 52{,}254.92 & $-$21{,}633.72 & 49{,}277.97 \\
+% S & 403 & 8 & 37{,}783.51 & 37{,}783.07 & 48{,}887.23 & $-$139{,}890.34 & 48{,}461.80 \\
+% \midrule
+% L & 401 & 2 & 287{,}981.78 & 287{,}930.96 & 289{,}620.73 & 271{,}095.93 & 287{,}279.00 \\
+% L & 401 & 4 & 211{,}845.34 & 211{,}737.33 & 221{,}308.78 & 112{,}543.98 & 217{,}412.40 \\
+% L & 401 & 8 & 160{,}854.87 & 160{,}801.17 & 190{,}122.46 & $-$194{,}938.48 & 175{,}443.44 \\
+% L & 402 & 2 & 283{,}835.85 & 283{,}834.64 & 285{,}640.61 & 269{,}866.37 & 282{,}822.14 \\
+% L & 402 & 4 & 210{,}702.61 & 210{,}646.28 & 221{,}167.82 & 132{,}758.12 & 211{,}095.90 \\
+% L & 402 & 8 & 159{,}273.54 & 158{,}729.61 & 187{,}418.94 & $-$179{,}664.94 & 153{,}534.17 \\
+% L & 403 & 2 & 289{,}770.80 & 289{,}760.35 & 291{,}045.85 & 279{,}408.06 & 289{,}120.61 \\
+% L & 403 & 4 & 213{,}848.46 & 213{,}821.49 & 224{,}211.11 & 131{,}868.05 & 216{,}726.74 \\
+% L & 403 & 8 & 162{,}591.35 & 162{,}589.28 & 192{,}892.46 & $-$182{,}760.81 & 169{,}946.09 \\
+% \bottomrule
+% \end{tabular}
+% \label{tab:part2d}
+% \end{table}
+
+\paragraph{Discussion.}
+Without the bounds, $w^*$ lies within $0.003\%$ of the LP bound of (CFL) on family S and $0.34\%$ on family L, so our prediction holds. As in (c), without $x_{ij} \le d_j$ the convex hull of each site's constraints is the (CFL) formulation of one site, so by Proposition~4.8.3 the maximum of $w$ drops to $z_{LP}(\text{CFL})$. Started at $\lambda^{LP}$ with the bounds, $w(\lambda^{LP}) = z_{LP}(\text{CFL+})$ on all 18 instances with the optimal being achieved in the first iteration. Since $\gamma \ne 0$ there, the method still oscillates away in further iterations and $w(\lambda^k)$ falls by up to $23\%$ without the best bound ever improving: this is because the subgradient method is not an ascent method as discussed in Remark~5.8.3. Without the bounds, $w(\lambda^{LP})$ is far below $z_{LP}(\text{CFL})$ and negative on 8 of the 18 instances, because the (CFL+) duals make each open site ship its whole capacity to one customer, so the warm-start is not effective. The method gets to within $0.15\%$ of $z_{LP}(\text{CFL})$ on family S and $0.88\%$ on family L and takes about as many iterations as the cold start ($5{,}530$ to $11{,}644$ vs $5{,}469$ to $10{,}024$).
+
+
+\subsection{Aggregate capacity inequality and the knapsack bound}
+
+We have the LP relaxation of CFL as follows:
+
+
+
+\begin{mini!}|s|
+    {x,y}{\sum_{i\in I} f_i y_i + \sum_{i\in I}\sum_{j\in J} c_{ij}x_{ij}}{}{}
+    \addConstraint{\sum_{i\in I} x_{ij}}{= d_j}{\quad j\in J}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
+    \addConstraint{y_i}{\geq 0}{\quad i\in I}
+    \addConstraint{y_i}{\leq 1}{\quad i\in I}
+    \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
+\end{mini!}
+
+The constraint is implied, here is the proof:
+
+\begin{align*}
+\sum_{j \in J}x_{ij} \leq q_{i}y_{i} \quad \forall i &\implies \sum_{i \in I}\sum_{j \in J}x_{ij} \leq \sum_{i \in I}q_{i}y_{i} \\
+&\implies \sum_{j \in J}d_{j} \leq \sum_{i \in I}q_{i}y_{i}
+\end{align*}
+
+Now we can add the constraint to the lagrangian problem to get
+
+
+\begin{mini!}|s|
+    {x,y}{\sum_{i\in I} f_i y_i + \sum_{i\in I}\sum_{j\in J} c_{ij}x_{ij} + \sum_{i \in I}\sum_{j\in J}\lambda_{j}x_{ij} - \sum_{j \in J}\lambda_{j}d_{j}}{}{w(\lambda) =}
+    \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
+    \addConstraint{\sum_{j \in J}d_{j}}{\leq \sum_{i \in I}q_{i}y_{i}}{}
+    \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
+    \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
+\end{mini!}
+
+For fixed binary $y$, Problem 1 gives the contribution of facility $i$ as
+$a_i(\lambda)y_i$. This gives the following binary linear program.
+
+\begin{mini!}|s|
+    {y}{\sum_{i\in I} a_i(\lambda)y_i - \sum_{j\in J}\lambda_j d_j}{}{w(\lambda) =}
+    \addConstraint{\sum_{i\in I} q_i y_i}{\geq \sum_{j\in J} d_j}{}
+    \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
+\end{mini!}
+
+This is a 0-1 knapsack in $y$. We are trying to fill a bag that meets the demand with minimum cost. By setting
+$z_{i} = 1 - y_{i}$, we get
+
+\begin{maxi!}|s|
+    {z}{\sum_{i\in I} a_i(\lambda)z_i}{}{}
+    \addConstraint{\sum_{i\in I} q_i z_i}{\leq \sum_{i\in I} q_i - \sum_{j\in J} d_j}{}
+    \addConstraint{z_i}{\in \{0,1\}}{\quad i\in I}
+\end{maxi!}
+
+This is clearly a 0-1 knapsack.
+
+\paragraph{Solving it exactly.}
+The $q_i$ and $d_j$ are integers, so we solve the knapsack exactly by dynamic programming:
+$B_k$ is the least cost of a set of sites with total capacity at least $k$, and we add the sites
+one at a time with $B_k \leftarrow \min\{B_k,\ B_{\max(k-q_i,0)} + a_i(\lambda)\}$ for
+$k = 0, \dots, \sum_j d_j$. We checked this against trying all $2^{20}$ choices of $y$ on
+family~S. An open site still ships the greedy $\hat x_{ij}(\lambda)$ of part~(a), so the
+supergradient of part~(b) is unchanged. We use the subgradient method of part~(c), but halve
+$\mu$ after 100 iterations without improvement and allow up to 20{,}000 iterations: with the
+settings of (c), the method stopped early on some family~L instances.
+
+\paragraph{Prediction.}
+The new row only removes solutions from the Lagrangian problem, so the bound can only go up,
+and it stays below $z^*_{IP}$ because the row is valid. In part~(c) the bound equaled
+$z_{LP}(\text{CFL+})$, so we expect the new bound to be above $z_{LP}(\text{CFL+})$. 
+
+\paragraph{Results.}
+The prediction holds. On every instance the new bound $w^*_{\text{knap}}$ is above
+$z_{LP}(\text{CFL+})$ and the bound $w^*$ of part~(c), and below $z^*_{IP}$. On family~S the
+gap $(z^*_{IP} - w^*_{\text{knap}})/z^*_{IP}$ is $0.00$--$0.42\%$, the new row closes
+52--100\% of the gap between $z_{LP}(\text{CFL+})$ and $z^*_{IP}$, and $w^*_{\text{knap}}$
+equals $z^*_{IP}$ on two instances and is within $0.001\%$ of it on a third. On family~L the
+gap is $0.10$--$0.62\%$ and the row closes only 4--44\% of the gap; on two family~L instances
+$z^*_{IP}$ is the best solution found within the time limit, not proven optimal, so their gaps
+($\le 0.40\%$ and $\le 0.92\%$) are upper bounds.
+
+The prediction holds. On every instance the new bound is above $z_{LP}(\text{CFL+})$ and the
+bound of part~(c), and below $z^*_{IP}$. On family~S it closes 52--100\% of the remaining gap
+and equals $z^*_{IP}$ on three instances; on family~L it closes only 4--44\%.
+
+\paragraph{Why the LP bound does not change but the Lagrangian bound does.}
+In the LP relaxation, the row $\sum_i q_i y_i \ge \sum_j d_j$ follows from the capacity rows
+\emph{and the demand rows} $\sum_i x_{ij} = d_j$, as shown above, so adding it changes nothing.
+But the Lagrangian problem has removed the demand rows. Without them the row no longer follows
+from anything, and it rules out choices of $y$ that open too little capacity. By
+Proposition~4.8.3 the Lagrangian bound is the LP over the convex hull of the solutions the
+Lagrangian problem allows. Without the row, that hull is just the LP relaxation of (CFL+),
+site by site (Part~1(c)), which is why part~(c) gave $z_{LP}(\text{CFL+})$. With the row, the
+sites are tied together by a knapsack constraint on the binary $y$, and the convex hull of a
+0-1 knapsack is smaller than its LP relaxation. So the new bound can go above
+$z_{LP}(\text{CFL+})$. The gain is smaller on family~L because with 100 sites, many
+combinations cover the demand almost exactly, so requiring $y$ to be binary costs little.
+
+\section{Track C}
+We include a short discussion on potential differences in our experiments using Track C. With each site opening either a small or a large module, the Lagrangian problem still splits by site and the site problem becomes $w_i(\lambda) = \min\{0,\ a_i^{s}(\lambda),\ a_i^{l}(\lambda)\}$, where $a_i^{s}$ and $a_i^{l}$ are computed by the greedy rule of (a) with the corresponding fixed cost and capacity of each module. A site now has three options (closed, small and large) and the LP relaxation of (CFL-C+) mixes the two modules' capacities, so it is no longer the convex hull of one site's set as in Part~1(c). Thus, we expect $w^*$ to lie above the LP bound of (CFL-C+), unlike in (c). Without the bounds $x_{ij} \le d_j$, the shipments of a fractional site can be split between the modules in proportion to their capacities, so the LP formulation is again the convex hull and $w^*$ would equal the LP bound of (CFL-C). In (e), the problem in $y$ would become a multiple-choice knapsack with at most one module per site.
+
+\section{Plan for Part 3}
+We will discuss the formulations first as a team and split up the Gurobi runs between the three of us to optimize for runtime.

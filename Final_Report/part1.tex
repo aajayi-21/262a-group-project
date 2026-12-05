@@ -1,0 +1,194 @@
+% !TeX root = main.tex
+\setcounter{section}{0}
+\section{Modeling and a stronger formulation}\label{sec:part-one}
+
+\subsection{Extension Formulation}\label{sec:models}
+
+Let \(I\) be the set of candidate sites and \(J\) the set of customers.
+Site \(i\) has the option to be build small with fixed cost \(f_{i,s}\) and capacity \(q_{i,s}\), or large with fixed cost \(f_{i,l}\) and capacity \(q_{i,l}\). Customer \(j\)
+has demand \(d_j\), and \(c_{ij}\) is the shipping cost per unit from
+site \(i\) to customer \(j\). The variable \(y_{i,s}\) indicates whether
+site \(i\) opens small and the variable \(y_{i,l}\) indicates whether
+site \(i\) opens large. \(x_{ij}\) is the amount shipped from \(i\) to \(j\).
+
+\begin{equation}
+\label{eq:cfl+}
+\tag{CFL-C}
+\begin{aligned}
+\min_{x,y}\quad &
+  \sum_{i\in I} f_{i,s}  y_{i,s} +f_{i,l}  y_{i,l}
+  +\sum_{i\in I}\sum_{j\in J} c_{ij}x_{ij} \\
+\text{s.t.}\quad &
+  \sum_{i\in I}x_{ij}=d_j && j\in J,\\
+& \sum_{j\in J}x_{ij}\le q_{i,s}  y_{i,s} + q_{i,l}  y_{i,l} && i\in I,\\
+& y_{i,s} + y_{i,l} \leq 1   && i\in I,\\
+& y_{i,s}, y_{i,l}\in\{0,1\} && i\in I,\\
+& x_{ij}\ge 0 && i\in I,\ j\in J.
+\end{aligned}
+\end{equation}
+
+
+
+\runinheading{Family S instance and Pyomo output.}
+Use \(20\) sites and \(80\) customers.
+\todo{Record the team seed, capacity ratio, and run prediction with its reasoning.}
+% Use one of the assigned seeds 100k+1, 100k+2, 100k+3 and ratio 2, 4, or 8.
+% Use Gurobi with Presolve=0, Cuts=0, and Heuristics=0.
+% Fill the table with observed Pyomo results and summarize the solution.
+% Explain any prediction that differs from the observed result.
+
+
+Prediction for extension C after we observe the results of the original formulation: We expect to see a lower cost since each site can open in small size with the original opening cost and capacity, or large and have a lrager capacity. Thus, we expect to see the sma eor smaller number of open sites, with a smaller or equal cost.
+
+
+
+
+% Table 1: CFL Results
+\begin{table}[!h]
+\centering
+\caption{CFL Results for Family S Instances}
+\label{tab:cfl-results}
+\small
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+Seed & Ratio & LP bound & IP optimum & Gap (\%) &
+Frac. LP sites & Open sites & IP nodes & Time (s) \\
+\midrule
+401 & 2 & 61,894.36 & 63,699.85 & 2.83  & 7  & 8 & 271 & 0.06 \\
+401 & 4 & 47,398.67 & 52,223.28 & 9.24  & 10 & 4 & 135 & 0.04 \\
+401 & 8 & 37,509.66 & 51,412.51 & 27.04 & 12 & 3 & 272 & 0.04 \\
+\midrule
+402 & 2 & 63,105.84 & 65,554.98 & 3.74  & 4  & 8 & 399 & 0.05 \\
+402 & 4 & 48,511.22 & 54,061.96 & 10.27 & 10 & 4 & 385 & 0.06 \\
+402 & 8 & 38,046.80 & 49,586.27 & 23.27 & 10 & 2 & 169 & 0.04 \\
+\midrule
+403 & 2 & 63,733.05 & 65,554.46 & 2.78  & 6  & 8 & 223 & 0.04 \\
+403 & 4 & 47,944.35 & 52,526.01 & 8.72  & 11 & 4 & 271 & 0.04 \\
+403 & 8 & 37,783.51 & 48,894.72 & 22.72 & 11 & 2 & 221 & 0.04 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Prediction for extension C after we observe the results of the original formulation: We expect to see a lower cost since each site can open in small size with the original opening cost and capacity, or large and have a larger capacity. Thus, we expect to see the same or smaller number of open sites, with a smaller or equal cost.
+
+% Table 2: Track C Extension Results
+\begin{table}[!h]
+\centering
+\caption{Track C Extension Results for Family S Instances}
+\label{tab:trackc-results}
+\small
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+Seed & Ratio & LP bound & IP optimum & Gap (\%) &
+Frac. LP sites & Open sites & Large sites & IP nodes & Time (s) \\
+\midrule
+401 & 2 & 51,690.49 & 56,854.30 & 9.08  & 9  & 4 & 4 & 212 & 0.04 \\
+401 & 4 & 40,744.82 & 52,223.28 & 21.98 & 11 & 4 & 0 & 575 & 0.06 \\
+401 & 8 & 32,614.43 & 51,412.51 & 36.56 & 12 & 3 & 0 & 839 & 0.06 \\
+\midrule
+402 & 2 & 53,173.76 & 58,744.68 & 9.48  & 9  & 4 & 4 & 800 & 0.08 \\
+402 & 4 & 41,396.15 & 52,952.99 & 21.82 & 10 & 2 & 2 & 929 & 0.07 \\
+402 & 8 & 32,937.11 & 49,586.27 & 33.58 & 12 & 2 & 0 & 695 & 0.07 \\
+\midrule
+403 & 2 & 52,595.00 & 57,079.08 & 7.86  & 10 & 4 & 4 & 317 & 0.04 \\
+403 & 4 & 41,032.90 & 51,619.60 & 20.51 & 11 & 3 & 1 & 575 & 0.06 \\
+403 & 8 & 32,886.41 & 48,894.72 & 32.74 & 12 & 2 & 0 & 399 & 0.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A expected, the objective values gets better for every single run/seed and there are less open sites, since eaach site can have a larger capasity if its large version opens.
+
+
+\subsection{Valid inequalities and stronger formulations}
+\label{sec:strengthening}
+
+\runinheading{Baseline \(\mathrm{CFL}^{+}\).}
+Add \[
+x_{ij} \leq d_j y_i \qquad \text{for every } i \in I,\ j \in J
+\] to the original formulation to desegregate the constrains and cut of some points fo the relaxation  
+
+It is valid for the Integer program because if $y_i$ can only take values 0 or 1 then:
+\begin{itemize}
+    \item $y=0$: In that case, $x_{i,j}$ has to be 0 since the factory is closed so there can be no supply from i to j
+     \item $y=1$: Then, $x_{i,j}$ can be at most $d_j$. We cannot sent to customer j more units that it demands in total, so we cannot send more units from any given site.
+\end{itemize}
+
+\runinheading{Strengthened extension.}
+Add the inequalities
+\[
+x_{ij} \leq d_j(y_{i,s}+y_{i,l})
+\qquad \text{for every } i\in I,\ j\in J
+\]
+to the original Track C formulation.
+
+The inequalities are valid for the integer program because each site
+can be closed, built small, or built large.
+\begin{itemize}
+    \item If the site is closed, then $y_{i_s}+y_{i,l}=0$.
+    The capacity constraint and nonnegativity force $x_{ij}=0$ for
+    every customer $j$.
+    \item If the site is built at either size, then $y_{i_s}+y_{i,l}=1$.
+    The demand constraint $\sum_{k\in I}x_{kj}=d_j$ and nonnegativity
+    give $x_{ij}\leq d_j$.
+\end{itemize}
+
+\runinheading{Solution cutoff.}
+To check whether this cuts off any points from the original relaxation, we compare the optimum of the relaxation versus the optimum with strengthened constraints.
+% Table 3: Solution check
+\begin{table}[!h]
+\centering
+\caption{A Point of the LP Relaxation Cut Off by the Strengthening}
+\label{tab:cutoff-point}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccccccccccc@{}}
+\toprule
+Formulations & Seed & Ratio & $z_{LP}$ (weak) & $z_{LP}$ (strong) & Site $i$ & Customer $j$ &
+$x_{ij}$ & $d_j$ & $y_i$ & $y_{i,s}$ & $y_{i,l}$ & Capacity & Strong RHS \\
+\midrule
+CFL vs.\ CFL$^+$         & 401 & 4 & 47,398.67 & 51,981.17 & 6 & 68 & 35.0 & 35 & 0.1581 & --  & --     & 449 & 5.53 \\
+CFL-C vs.\ CFL-C$^+$ & 401 & 4 & 40,744.82 & 51,830.45 & 6 & 68 & 35.0 & 35 & --     & 0.0 & 0.0791 & 898 & 2.77 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The original LP relaxations do not imply the new inequalities.
+For site $6$ and customer $68$, both original LP optima ship $35$
+units, exceeding the new bounds of $5.53$ for CFL and $2.77$ for
+Track C. The strengthened LP relaxations enforce these inequalities
+explicitly which proves they cannot be derived by the the pre-existing inequities. 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Convex hull for one site}\label{sec:one-site-hull}
+
+The one-site set in the assignment is
+\[
+X=\Bigl\{(x,y)\in\mathbb{R}^{|J|}\times\{0,1\}
+  \;\Bigm|\; \sum_{j\in J}x_j\le qy,\quad
+    0\le x_j\le d_j \ \text{for all } j\in J\Bigr\}.
+\]
+We define the following inequalities for the convex hull
+\[
+    \text{conv}(X) = Q = \Bigl\{(x, y) \in \mathbb{R}^{|J|} \times \mathbb{R}\;\Bigm|\;
+    \sum_{j \in J} x_j \leq qy,\quad
+    0 \leq x_j \leq d_jy \quad\forall j \in J, \quad
+    0 \leq y \leq 1\bigl\}
+\]
+($\subseteq$) If $(x,y)\in X$ with $y=0$, then $0\le \sum_j x_j\le 0$ and $x\ge 0$ gives us $x=0$, which is feasible under $Q$. If $y=1$, the inequalities of $Q$ coincide with those of $X$. Thus, $X\subseteq Q$, and since $Q$ is a polyhedron, hence convex,
+$\operatorname{conv}(X)\subseteq Q$.
+
+($\supseteq$) If $(x,y)\in Q$ with $y=0$, then $0\le x_j\le 0$ for all $j$, so $(x,y)=(0,0)\in X$.
+If $0<y\le 1$, let $\bar{x}=x/y$. Dividing the inequalities of $Q$ by $y>0$ gives $\sum_j \bar{x}_j\le q$ and $0\le \bar{x}_j\le d_j$,
+so $(\bar{x},1)\in X$. Then
+\[
+(x,y) = (1-y)\,(0,0) + y\,(\bar{x},1)
+\]
+is a convex combination of two points of $X$, so $(x,y)\in\operatorname{conv}(X)$. Thus, our description of conv$(X)$ holds. This is equivalent to (CFL$^+$) LP for each site individually when we compare the constraints.
+
+\runinheading{Consistency checks and sources.}
+% Keep the AI-use statement accurate as the team edits the project.
+\textit{AI use.} ChatGPT (Codex, GPT-6) prepared the LaTeX template,
+including the Part 1 outline and transcription of the baseline. Claude Code (Opus 5.5) produced the code for experiments, including translation of our mathematical formulation to Pyomo.
+\newpage

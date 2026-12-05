@@ -24,13 +24,14 @@ Site $i$ has fixed opening cost $f_i$ and capacity $q_i$; customer $j$
 has demand $d_j$, and shipping one unit from $i$ to $j$ costs $c_{ij}$.
 Let $y_i$ equal 1 if site $i$ is opened and 0 otherwise, and let $x_{ij}$
 be the amount shipped from site $i$ to customer $j$. The base capacitated
-facility location model (CFL) is
+facility location model (CFL) (Note: We add the upper bound on $x$ even thought it is not in the original) is
 \begin{mini!}|s|
     {x,y}{\sum_{i\in I} f_i y_i + \sum_{i\in I}\sum_{j\in J} c_{ij}x_{ij}}{}{}
     \addConstraint{\sum_{i\in I} x_{ij}}{= d_j}{\quad j\in J}
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
     \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
     \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
 \end{mini!}
 
 
@@ -41,6 +42,7 @@ We can relax constraint (1b) to get ($\lambda$ is free)
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
     \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
     \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
 \end{mini!}
 
 We can simplify to get
@@ -51,6 +53,7 @@ We can simplify to get
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{\quad i\in I}
     \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
     \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
 \end{mini!}
 
 We can see that the problem is really $|I|$ seperate problems.
@@ -65,6 +68,7 @@ So, we for each $i$ we have the problem
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{}
     \addConstraint{y_i}{\in \{0,1\}}{}
     \addConstraint{x_{ij}}{\geq 0}{\quad j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad j\in J}
 \end{mini!}
 
 We can simplify to get
@@ -74,6 +78,7 @@ We can simplify to get
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i y_i}{}
     \addConstraint{y_i}{\in \{0,1\}}{}
     \addConstraint{x_{ij}}{\geq 0}{\quad j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad j\in J}
 \end{mini!}
 
 Here, we have a simply way to solve. If $y_{i} = 1$, we have
@@ -82,25 +87,33 @@ Here, we have a simply way to solve. If $y_{i} = 1$, we have
     {x}{f_i+ \sum_{j\in J} (c_{ij} + \lambda_{j})x_{ij}}{}{}
     \addConstraint{\sum_{j\in J} x_{ij}}{\leq q_i}{}
     \addConstraint{x_{ij}}{\geq 0}{\quad j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad j\in J}
 \end{mini!}
 
-This is a knapsack type problem but even simpler because there is no bound on the individual $x_{ij}$ values. Here is the solution:
-let $j^{*} = \operatorname*{arg\,min}_{j}(c_{ij}  + \lambda_{j})$. This is the $j$ with the lowest impact.
-Then set all $x_{ij} = 0$ for $j\neq j^{*}$. Then
+This is a continuous knapsack problem. For site $i$, sort the customers in increasing
+order of $c_{ij}+\lambda_j$, breaking ties arbitrarily. Start with remaining capacity
+$r=q_i$. For each customer $j$ in that order, set
+\[
+\hat{x}_{ij}(\lambda)=
+\begin{cases}
+\min\{d_j,r\} & \text{if } c_{ij}+\lambda_j<0,\\
+0 & \text{otherwise},
+\end{cases}
+\qquad r \gets r-\hat{x}_{ij}(\lambda).
+\]
+Each unit uses one unit of capacity, so shifting a unit from a more expensive customer
+to a cheaper one with unmet demand reduces the objective. At a zero coefficient we choose
+to ship zero.
 
-\[x_{ij^{*}} = \begin{cases}
-0 & c_{ij^{*}}  + \lambda_{j^{*}} > 0 \\
-q_{i} & c_{ij^{*}}  + \lambda_{j^{*}} < 0 \\
-
-\end{cases}\]
-
-One edge case is if the smallest coefficient is 0. If this is the case, the decision variable is free between 0 and $q_{i}$ and the optimal objective value $f_{i}$ does not change.
-
-On the other hand, if $y_{i} = 0$, we have that all $x_{ij} = 0$. So the optimal objective value is just 0.\\
-
-So, $w(\lambda) = \sum_{i}w_{i}(\lambda) - \sum_{j}\lambda_{j}d_{j}$
-
-where $w_{i} = \min(0, \min(f_{i}, f_{i} + (c_{ij^{*}} + \lambda_{j^{*}})q_{i})$ where $j^{*} = \operatorname*{arg\,min}_{j}(c_{ij}  + \lambda_{j})$
+If $y_i=1$, the optimal value is
+\[
+a_i(\lambda)=f_i+\sum_{j\in J}(c_{ij}+\lambda_j)\hat{x}_{ij}(\lambda).
+\]
+If $y_i=0$, all shipments are zero and the value is zero. Thus
+\[
+w_i(\lambda)=\min\{0,a_i(\lambda)\},\qquad
+w(\lambda)=\sum_{i\in I}w_i(\lambda)-\sum_{j\in J}\lambda_j d_j.
+\]
 
 \section*{Problem 2}
 
@@ -121,14 +134,14 @@ Now we can find a supergradient $\gamma$ of $w$ at $\bar{\lambda}$. A supergradi
 
 \[w(\lambda) \leq w(\bar{\lambda}) + \gamma^{T}(\lambda - \bar{\lambda})\] for all $\lambda$.
 
-We can apply proposition 4.9.1 from lecture. We know that for $\bar{x}$ optimal to the minimization,
-
-\[\sum_{i \in I}\bar{x}_{ij} - d_{j} = \gamma_{j}\]
-
-we apply the solution from the previous part to get.
-
-\[\gamma_{j} = \sum_{i \in I, \bar{y_{i}} = 1, j^{*} = j}q_{i} - d_{j}\]
-
+By Proposition 4.9.1 from lecture, any optimal solution $(\bar{x},\bar{y})$ at
+$\bar{\lambda}$ gives a supergradient. Using the greedy shipments from Problem 1, we get
+\[
+\gamma_j=\sum_{i\in I}\bar{x}_{ij}-d_j
+        =\sum_{i\in I:\,\bar{y}_i=1}\hat{x}_{ij}(\bar{\lambda})-d_j,
+\qquad j\in J.
+\]
+Here we can take $\bar{y}_i=1$ if $a_i(\bar{\lambda})<0$ and $\bar{y}_i=0$ otherwise.
 
 \section*{Part E}
 
@@ -143,6 +156,7 @@ We have the LP relaxation of CFL as follows:
     \addConstraint{y_i}{\geq 0}{\quad i\in I}
     \addConstraint{y_i}{\leq 1}{\quad i\in I}
     \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
 \end{mini!}
 
 The constraint is implied, here is the proof:
@@ -161,21 +175,17 @@ Now we can add the constraint to the lagrangian problem to get
     \addConstraint{\sum_{j \in J}d_{j}}{\leq \sum_{i \in I}q_{i}y_{i}}{}
     \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
     \addConstraint{x_{ij}}{\geq 0}{\quad i\in I,\ j\in J}
+    \addConstraint{x_{ij}}{\leq d_{j}}{\quad i\in I,\ j\in J}
 \end{mini!}
 
-For a fixed $y$, Problem 1 gives the contribution of facility $i$ as
-
-\[f_{i}y_{i} + q_{i}y_{i}\min(0, \min_{j\in J}(c_{ij} + \lambda_{j}))\]
-
-Factoring out $y_i$ gives the following binary linear program.
+For fixed binary $y$, Problem 1 gives the contribution of facility $i$ as
+$a_i(\lambda)y_i$. This gives the following binary linear program.
 
 \begin{mini!}|s|
     {y}{\sum_{i\in I} a_i(\lambda)y_i - \sum_{j\in J}\lambda_j d_j}{}{w(\lambda) =}
     \addConstraint{\sum_{i\in I} q_i y_i}{\geq \sum_{j\in J} d_j}{}
     \addConstraint{y_i}{\in \{0,1\}}{\quad i\in I}
 \end{mini!}
-Here $a_i(\lambda)=f_i+q_i\min\bigl(0,\min_{j\in J}(c_{ij}+\lambda_j)\bigr)$.
-
 
 This is a 0-1 knapsack in $y$. We are trying to fill a bag that meets the demand with minimum cost. By setting
 $z_{i} = 1 - y_{i}$, we get

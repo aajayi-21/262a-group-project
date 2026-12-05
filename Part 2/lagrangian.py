@@ -69,18 +69,23 @@ def lagrangian(lam, c, f, q, d, bounds=True):
 
 
 def subgradient(c, f, q, d, lam0, UB, mu=2.0, patience=25, mu_min=1e-4, max_iter=3000,
-                bounds=True):
+                bounds=True, oracle=None):
     """Subgradient method with the Polyak step
         t_k = mu_k (UB - w(lambda^k)) / ||g^k||^2,
     mu_0 = 2, halved after `patience` iterations without improving the best w.
     Stops when g = 0, mu < mu_min or after max_iter iterations.
     bounds=False drops x_ij <= d_j from the Lagrangian problem.
+    `oracle(lam, c, f, q, d)`, if given, solves the Lagrangian problem instead
+    and returns (w, g, x, y); the default is lagrangian() with `bounds`.
     Returns the best w, its lambda, the history of w(lambda^k) and the
     number of iterations."""
     lam = np.array(lam0, float)
     best, best_lam, stall, history = -np.inf, lam.copy(), 0, []
     for k in range(1, max_iter + 1):
-        w, g, _, _ = lagrangian(lam, c, f, q, d, bounds)
+        if oracle is None:
+            w, g, _, _ = lagrangian(lam, c, f, q, d, bounds)
+        else:
+            w, g, _, _ = oracle(lam, c, f, q, d)
         history.append(w)
         if w > best + 1e-9:
             best, best_lam, stall = w, lam.copy(), 0

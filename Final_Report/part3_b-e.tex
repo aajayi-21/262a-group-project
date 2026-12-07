@@ -1,0 +1,506 @@
+% !TeX root = main.tex
+% Part 3(b)-(e).  Paste each \subsection into part3.tex in place of the empty one.
+% Every number comes from Part 3/results (tables in Part 3/results/tables/part3{b,c,d,e}_*.csv,
+% printed by `python summarize.py`).  All entries are means over the seeds 401, 402, 403.
+% Gurobi 14.0.0, 4 threads, time limit 600 s (S) and 300 s (L).
+% Lines marked % TODO need the team: our real predictions, and checks of the
+% course-notes references we cite by number.
+
+% ---------------------------------------------------------------------------
+\subsection{Primal heuristics and branch-and-bound pruning}
+% ---------------------------------------------------------------------------
+
+\runinheading{Setup.} We solved every instance of families S and L in all four
+formulations, (CFL), (CFL+) and their Track~C versions (CFL-C), (CFL-C+), once
+with the solver settings (\texttt{Presolve=0}, \texttt{Cuts=0},
+\texttt{Heuristics=0}) and once with \texttt{Heuristics=0.05}. Table~\ref{tab:3b}
+reports the node count, the time, the root gap that Gurobi prints at the end of
+the root node, $(z_{\text{inc}}^{\text{root}} - z_{\text{root}})/z_{\text{inc}}^{\text{root}}$,
+and, because that gap needs an incumbent, also the bound gap
+$(z^*_{IP} - z_{\text{root}})/z^*_{IP}$. All 324 runs on family S proved optimality.
+On family L, the weak formulations often stopped at the 300~s limit; the column
+``opt.'' counts the runs that proved optimality, and the node counts of the other
+runs are the nodes explored in 300~s.
+
+\runinheading{Prediction.} % TODO: write the prediction the team made before the runs.
+\todo{We expected heuristics to leave the root bound unchanged and to reduce the node
+count, more on (CFL+) than on (CFL), because \dots}
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llr rr rr r rr c}
+\toprule
+& & & \multicolumn{2}{c}{nodes} & \multicolumn{2}{c}{time (s)} & root gap (\%) & \multicolumn{2}{c}{bound gap (\%)} & opt. \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-8}\cmidrule(lr){9-10}\cmidrule(lr){11-11}
+fam. & form & $r$ & base & heur & base & heur & heur & base & heur & base/heur \\
+\midrule
+S & CFL    & 2 & 179 & 128 & 0.03 & 0.06 & 5.22 & 2.89 & 2.88 & \\
+  &        & 4 & 171 & 116 & 0.03 & 0.05 & 15.65 & 8.48 & 8.22 & \\
+  &        & 8 & 178 & 135 & 0.02 & 0.05 & 23.38 & 21.55 & 21.21 & \\
+  & CFL+   & 2 & 179 & 98 & 0.07 & 0.10 & 3.78 & 1.61 & 1.61 & \\
+  &        & 4 & 108 & 29 & 0.11 & 0.07 & 0.78 & 0.74 & 0.74 & \\
+  &        & 8 & 29 & 10 & 0.08 & 0.08 & 0.69 & 0.39 & 0.39 & \\
+  & CFL-C  & 2 & 390 & 249 & 0.04 & 0.07 & 8.55 & 8.04 & 8.00 & \\
+  &        & 4 & 722 & 556 & 0.07 & 0.11 & 23.76 & 19.79 & 19.72 & \\
+  &        & 8 & 466 & 376 & 0.04 & 0.10 & 39.56 & 32.93 & 32.19 & \\
+  & CFL-C+ & 2 & 143 & 55 & 0.11 & 0.09 & 2.92 & 1.71 & 1.71 & \\
+  &        & 4 & 68 & 26 & 0.10 & 0.10 & 1.53 & 1.53 & 1.53 & \\
+  &        & 8 & 27 & 30 & 0.08 & 0.11 & 1.21 & 0.69 & 0.67 & \\
+\midrule
+L & CFL    & 2 & 6{,}817 & 7{,}509 & 17.7 & 25.6 & 10.79 & 0.70 & 0.67 & 3/3 \\
+  &        & 4 & 130{,}020 & 122{,}127 & 242.2 & 234.4 & 55.68 & 4.79 & 4.61 & 1/1 \\
+  &        & 8 & 193{,}386 & 174{,}217 & 300.0 & 300.0 & 78.45 & 15.42 & 15.37 & 0/0 \\
+  & CFL+   & 2 & 694 & 789 & 4.3 & 9.5 & 0.73 & 0.16 & 0.16 & 3/3 \\
+  &        & 4 & 1{,}554 & 1{,}000 & 16.0 & 21.6 & 6.32 & 0.33 & 0.33 & 3/3 \\
+  &        & 8 & 721 & 550 & 29.3 & 44.0 & 3.46 & 0.76 & 0.76 & 3/3 \\
+  & CFL-C  & 2 & 121{,}187 & 93{,}312 & 241.3 & 246.7 & 42.40 & 3.97 & 3.99 & 2/1 \\
+  &        & 4 & 174{,}051 & 151{,}411 & 300.0 & 300.0 & 66.17 & 13.49 & 13.48 & 0/0 \\
+  &        & 8 & 249{,}266 & 223{,}456 & 300.0 & 300.0 & 43.61 & 28.15 & 28.16 & 0/0 \\
+  & CFL-C+ & 2 & 2{,}221 & 1{,}477 & 22.3 & 24.2 & 5.95 & 0.36 & 0.36 & 3/3 \\
+  &        & 4 & 504 & 452 & 15.7 & 22.2 & 3.06 & 0.73 & 0.73 & 3/3 \\
+  &        & 8 & 506 & 1{,}169 & 25.5 & 125.6 & 4.57 & 1.60 & 1.60 & 3/3 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(b): solver settings (base) against \texttt{Heuristics=0.05} (heur),
+means over three seeds. Root gap: Gurobi's gap at the end of the root node; it is
+undefined for every base run because no base run had an incumbent at the root.
+Bound gap: $(z^*_{IP}-z_{\text{root}})/z^*_{IP}$. opt.: runs (of 3) that proved
+optimality within the time limit (all S runs did).}
+\label{tab:3b}
+\end{table}
+
+\runinheading{Root gaps.} With \texttt{Heuristics=0}, none of the 108 base runs had
+an incumbent at the end of the root node, so Gurobi's root gap is infinite: the only
+way to find an incumbent is a node whose LP solution is integral. The first base
+incumbent appeared after 21 to 68 nodes on average on family S and after 108 to 617
+nodes on family L. With heuristics, every run had an incumbent at the root. The root
+\emph{bound} is almost the same in both runs (bound gap columns), as it should be:
+a heuristic finds feasible points and does not change any LP relaxation. The small
+differences, at most 0.74 percentage points (S, CFL-C, $r=8$), are
+\todo{probably reduced-cost fixing at the root, which needs an incumbent; check in the logs}.
+
+\runinheading{Node counts and pruning.} By Theorem~5.3.1 a node is pruned when its
+LP is infeasible, when its LP solution is integral, or when its LP bound is at least
+the incumbent value. % TODO: check that this matches the parts of Theorem 5.3.1 in the notes.
+Heuristics act only through the third rule: an earlier and better incumbent lets
+Gurobi prune by bound nodes that the base run must still branch on. This explains the
+pattern on family S: heuristics reduce the node count in 11 of the 12 rows, and most
+on the strong formulations, whose integrality gap is small. On (CFL+), $r=4$, the
+count falls from 108 to 29. Once an incumbent near $z^*_{IP}$ is known, almost every
+node has an LP bound within the 0.74\% root gap of the incumbent, and most of these
+nodes are pruned. On the weak formulations the LP bounds of the nodes stay far below
+$z^*_{IP}$ for most of the tree (bound gap up to 33\%), so even an optimal incumbent
+prunes few nodes: the count falls by 19 to 36\%, and on family L, (CFL), $r=8$, the
+run still stops at the time limit with 10\% fewer nodes. The tree of a weak formulation
+is limited by its bound, not by its incumbent.
+
+\runinheading{Time.} Heuristics cost time at every node where they run. On family S
+the runs take under 0.11~s and the differences are noise. On family L the time with
+heuristics is higher in all 7 rows where every run proves optimality, even when the
+node count falls: (CFL+), $r=8$, takes 44.0~s instead of 29.3~s with 24\% fewer nodes.
+
+\runinheading{Unexpected results.} On family L, heuristics \emph{increased} the node
+count for (CFL), $r=2$ (6{,}817 to 7{,}509), for (CFL+), $r=2$, and for (CFL-C+),
+$r=8$, where it doubles on all three seeds (489 to 1{,}032, 508 to 802, 522 to
+1{,}673) and the time grows from 25.5~s to 125.6~s. A better incumbent only adds pruning, so by itself it cannot produce more nodes. \todo{Explain: the incumbent also changes the order in which Gurobi explores
+and branches, so the two runs search different trees. Check that this is what happens
+before claiming it.}
+
+% ---------------------------------------------------------------------------
+\subsection{Branching rules and a MIP start}
+% ---------------------------------------------------------------------------
+
+\runinheading{Setup.} With the solver settings we compared Gurobi's default
+branching rule (\texttt{VarBranch=-1}, base) with most fractional branching
+(\texttt{VarBranch=2}) and strong branching (\texttt{VarBranch=3}). Then, with the
+default rule, we passed a MIP start from our own heuristic (\texttt{heuristic.py}).
+The heuristic covers the total demand greedily, ranking the modules by fixed cost per
+unit of capacity plus the average shipping cost, and then runs a first-improvement
+local search (close, open, switch module, swap two sites). It evaluates every
+candidate with a transportation LP and stops after 1{,}000 LPs or at a local optimum.
+It uses only the instance data, so (CFL) and (CFL+) get the same start, and so do
+(CFL-C) and (CFL-C+). Its time is not part of the Gurobi times in
+Table~\ref{tab:3c}.
+
+\runinheading{Prediction.} % TODO: the team's prediction before the runs.
+\todo{We expected strong branching to need the fewest nodes but the most time per
+node, most fractional branching to be the worst rule (Remark~5.3.5), and the MIP start
+to help like the heuristics of (b) \dots}
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llr rrrr rrrr c r}
+\toprule
+& & & \multicolumn{4}{c}{nodes} & \multicolumn{4}{c}{time (s)} & opt. & heur. \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-11}\cmidrule(lr){12-12}\cmidrule(lr){13-13}
+fam. & form & $r$ & base & VB2 & VB3 & start & base & VB2 & VB3 & start & b/2/3/s & gap (\%) \\
+\midrule
+S & CFL    & 2 & 179 & 253 & 169 & 168 & 0.03 & 0.04 & 0.04 & 0.04 & & 4.18 \\
+  &        & 4 & 171 & 314 & 126 & 112 & 0.03 & 0.04 & 0.05 & 0.03 & & 1.54 \\
+  &        & 8 & 178 & 386 & 136 & 120 & 0.02 & 0.04 & 0.04 & 0.03 & & 1.24 \\
+  & CFL+   & 2 & 179 & 171 & 159 & 168 & 0.07 & 0.07 & 0.09 & 0.07 & & 4.18 \\
+  &        & 4 & 108 & 111 & 86 & 54 & 0.11 & 0.10 & 0.13 & 0.07 & & 1.54 \\
+  &        & 8 & 29 & 29 & 31 & 20 & 0.08 & 0.08 & 0.11 & 0.06 & & 1.24 \\
+  & CFL-C  & 2 & 390 & 843 & 304 & 239 & 0.04 & 0.08 & 0.07 & 0.04 & & 0.31 \\
+  &        & 4 & 722 & 1{,}848 & 471 & 499 & 0.07 & 0.13 & 0.11 & 0.08 & & 1.95 \\
+  &        & 8 & 466 & 1{,}230 & 387 & 308 & 0.04 & 0.08 & 0.09 & 0.06 & & 1.24 \\
+  & CFL-C+ & 2 & 143 & 163 & 115 & 56 & 0.11 & 0.11 & 0.15 & 0.07 & & 0.31 \\
+  &        & 4 & 68 & 112 & 147 & 63 & 0.10 & 0.15 & 0.27 & 0.09 & & 1.95 \\
+  &        & 8 & 27 & 28 & 32 & 29 & 0.08 & 0.08 & 0.13 & 0.07 & & 1.24 \\
+\midrule
+L & CFL    & 2 & 6{,}817 & 15{,}817 & 5{,}240 & 6{,}514 & 17.7 & 44.0 & 61.5 & 14.5 & 3/3/3/3 & 2.23 \\
+  &        & 4 & 130{,}020 & 155{,}108 & 18{,}476 & 107{,}971 & 242.2 & 300.0 & 300.0 & 241.5 & 1/0/0/1 & 6.98 \\
+  &        & 8 & 193{,}386 & 204{,}720 & 19{,}376 & 215{,}642 & 300.0 & 300.0 & 300.0 & 300.0 & 0/0/0/0 & 7.29 \\
+  & CFL+   & 2 & 694 & 1{,}189 & 576 & 955 & 4.3 & 11.1 & 15.9 & 9.7 & 3/3/3/3 & 2.23 \\
+  &        & 4 & 1{,}554 & 864 & 561 & 931 & 16.0 & 20.2 & 43.0 & 18.8 & 3/3/3/3 & 6.98 \\
+  &        & 8 & 721 & 681 & 533 & 654 & 29.3 & 42.3 & 77.9 & 51.4 & 3/3/3/3 & 7.29 \\
+  & CFL-C  & 2 & 121{,}187 & 149{,}581 & 24{,}779 & 129{,}417 & 241.3 & 300.0 & 300.0 & 227.8 & 2/0/0/2 & 12.83 \\
+  &        & 4 & 174{,}051 & 184{,}122 & 11{,}123 & 145{,}402 & 300.0 & 300.0 & 300.0 & 300.0 & 0/0/0/0 & 14.22 \\
+  &        & 8 & 249{,}266 & 252{,}701 & 18{,}795 & 247{,}930 & 300.0 & 300.0 & 300.0 & 300.0 & 0/0/0/0 & 8.40 \\
+  & CFL-C+ & 2 & 2{,}221 & 2{,}424 & 1{,}729 & 2{,}392 & 22.3 & 45.1 & 110.0 & 47.5 & 3/3/3/3 & 12.83 \\
+  &        & 4 & 504 & 789 & 389 & 598 & 15.7 & 31.0 & 49.1 & 25.3 & 3/3/3/3 & 14.22 \\
+  &        & 8 & 506 & 1{,}474 & 871 & 1{,}188 & 25.5 & 142.9 & 182.9 & 92.5 & 3/3/3/3 & 8.40 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(c): default branching (base), most fractional (VB2), strong branching
+(VB3) and the default rule with our MIP start (start), means over three seeds.
+opt.: runs (of 3) proved optimal in 300~s, in the order base/VB2/VB3/start.
+heur.\ gap: cost of the MIP start above $z^*_{IP}$; the same start serves both
+formulations of a track.}
+\label{tab:3c}
+\end{table}
+
+\runinheading{Branching rules.} Most fractional branching is the worst rule on the
+weak formulations: it doubles or nearly triples the node count on family S ((CFL-C),
+$r=4$: 722 to 1{,}848), and of the 18 weak runs on family L it proves optimality in 3
+(those of (CFL), $r=2$), against 6 for the default rule. On
+the strong formulations it is close to the default on S and slower on L. Strong
+branching needs the fewest nodes of the three rules in 20 of the 24 rows (the
+exceptions are small trees of the strong formulations: (CFL+), S, $r=8$; (CFL-C+), S,
+$r=4$ and $8$; (CFL-C+), L, $r=8$), and on the weak L instances it explores about ten times fewer nodes than the
+default in 300~s (19{,}376 against 193{,}386 for (CFL), $r=8$). Each of these nodes is
+expensive, though: strong branching tentatively solves LPs for several candidate
+variables at every node, and it is the slowest rule on every family L row that solves.
+At the time limit the weak runs also end with a worse gap than the default: 6.95\%
+against 3.37\% for (CFL), $r=8$, and 15.06\% against 8.57\% for (CFL-C), $r=8$.
+% TODO: check the wording of Remark 5.3.5 and adapt the next sentence.
+This is what Remark~5.3.5 leads us to expect: the fractional value of a variable says
+little about how much branching on it raises the bounds of the two children, strong
+branching measures that change directly at a high cost per node, and Gurobi's default
+rule (pseudocosts learned from earlier branchings, with strong branching only while
+they are unreliable) gets most of the node savings at a fraction of the cost.
+
+\runinheading{MIP start.} On family S the start is between 0.3\% and 4.2\% above
+$z^*_{IP}$ and reduces the node count in 11 of 12 rows, by up to 61\% ((CFL-C+),
+$r=2$: 143 to 56); like the heuristics of (b), it helps most where the gap is small
+and an incumbent can prune by bound early. On family L the heuristic always used its
+whole budget of 1{,}000 transportation LPs (35 to 73~s) before reaching a local
+optimum, and its start is 2.2\% to 14.2\% above $z^*_{IP}$. This is worse than the
+first incumbent Gurobi finds by itself in the base run, within 1~s for (CFL) and 2 to
+13~s for (CFL+) (on average 2.1\% and 0.9\% above $z^*_{IP}$). A start that the tree beats in
+a second can prune only nodes that the tree would soon prune anyway, so the effect on
+L is small and mixed: fewer nodes for (CFL), $r=4$, and (CFL-C), $r=4$, more for
+(CFL+), $r=2$, and (CFL-C+), $r=8$, where the time rises from 25.5~s to 92.5~s.
+\todo{Explain the cases where the start made the tree larger; as in (b), our guess is
+that a different incumbent changes the search order, but we have not checked it.}
+
+% ---------------------------------------------------------------------------
+\subsection{Node selection}
+% ---------------------------------------------------------------------------
+
+\runinheading{Setup.} With the solver settings we compared the base runs with
+\texttt{MIPFocus=1} (find feasible solutions) and \texttt{MIPFocus=3} (move the best
+bound). Table~\ref{tab:3d} reports the node count, the time and the time to the first
+incumbent; Table~\ref{tab:3d-limit} reports where the weak family L runs that hit the
+time limit stopped. Figure~\ref{fig:3d} plots the incumbent and the best bound against
+the nodes explored for (CFL-C) on family L, $r=8$, seed 401, an instance that none of
+the three runs solves in 300~s.
+
+\runinheading{Prediction.} % TODO: the team's prediction before the runs.
+\todo{We expected MIPFocus=1 to behave like depth-first search (early incumbent,
+slowly rising bound) and MIPFocus=3 like best-first search (bound rises fastest, late
+incumbent, fewest nodes when the run finishes) \dots}
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llr rrr rrr rrr c}
+\toprule
+& & & \multicolumn{3}{c}{nodes} & \multicolumn{3}{c}{time (s)} & \multicolumn{3}{c}{first incumbent (s)} & opt. \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}\cmidrule(lr){13-13}
+fam. & form & $r$ & base & MF1 & MF3 & base & MF1 & MF3 & base & MF1 & MF3 & b/1/3 \\
+\midrule
+S & CFL    & 2 & 179 & 101 & 175 & 0.03 & 0.17 & 0.03 & 0.01 & 0.01 & 0.02 & \\
+  &        & 4 & 171 & 99 & 110 & 0.03 & 0.11 & 0.02 & 0.01 & 0.01 & 0.02 & \\
+  &        & 8 & 178 & 133 & 123 & 0.02 & 0.17 & 0.02 & 0.01 & 0.01 & 0.01 & \\
+  & CFL+   & 2 & 179 & 169 & 172 & 0.07 & 0.12 & 0.08 & 0.05 & 0.02 & 0.07 & \\
+  &        & 4 & 108 & 81 & 43 & 0.11 & 0.14 & 0.08 & 0.09 & 0.03 & 0.07 & \\
+  &        & 8 & 29 & 39 & 17 & 0.08 & 0.17 & 0.07 & 0.07 & 0.04 & 0.07 & \\
+  & CFL-C  & 2 & 390 & 349 & 287 & 0.04 & 0.11 & 0.06 & 0.01 & 0.01 & 0.03 & \\
+  &        & 4 & 722 & 778 & 515 & 0.07 & 0.21 & 0.07 & 0.01 & 0.01 & 0.02 & \\
+  &        & 8 & 466 & 480 & 350 & 0.04 & 0.19 & 0.04 & 0.01 & 0.01 & 0.02 & \\
+  & CFL-C+ & 2 & 143 & 151 & 109 & 0.11 & 0.22 & 0.10 & 0.08 & 0.02 & 0.08 & \\
+  &        & 4 & 68 & 73 & 42 & 0.10 & 0.20 & 0.09 & 0.07 & 0.03 & 0.07 & \\
+  &        & 8 & 27 & 28 & 25 & 0.08 & 0.14 & 0.08 & 0.07 & 0.04 & 0.07 & \\
+\midrule
+L & CFL    & 2 & 6{,}817 & 11{,}869 & 7{,}148 & 17.7 & 47.5 & 15.7 & 0.85 & 0.19 & 8.36 & 3/3/3 \\
+  &        & 4 & 130{,}020 & 59{,}155 & 116{,}677 & 242.2 & 300.3 & 259.1 & 0.88 & 0.26 & 16.18 & 1/0/1 \\
+  &        & 8 & 193{,}386 & 104{,}197 & 225{,}279 & 300.0 & 300.1 & 300.0 & 0.52 & 0.18 & 8.31 & 0/0/0 \\
+  & CFL+   & 2 & 694 & 794 & 1{,}806 & 4.3 & 22.6 & 39.8 & 2.30 & 2.02 & 39.32 & 3/3/3 \\
+  &        & 4 & 1{,}554 & 1{,}046 & 1{,}199 & 16.0 & 32.0 & 73.3 & 5.22 & 1.93 & 70.67 & 3/3/3 \\
+  &        & 8 & 721 & 465 & 357 & 29.3 & 62.6 & 74.3 & 13.44 & 1.79 & 72.15 & 3/3/3 \\
+  & CFL-C  & 2 & 121{,}187 & 51{,}821 & 103{,}249 & 241.3 & 300.1 & 264.1 & 1.06 & 0.23 & 8.48 & 2/0/1 \\
+  &        & 4 & 174{,}051 & 46{,}006 & 177{,}296 & 300.0 & 300.3 & 300.0 & 1.37 & 0.35 & 22.69 & 0/0/0 \\
+  &        & 8 & 249{,}266 & 58{,}609 & 267{,}169 & 300.0 & 300.1 & 300.0 & 1.15 & 0.23 & 12.62 & 0/0/0 \\
+  & CFL-C+ & 2 & 2{,}221 & 1{,}753 & 1{,}795 & 22.3 & 71.0 & 86.4 & 6.36 & 1.96 & 74.36 & 3/3/3 \\
+  &        & 4 & 504 & 474 & 406 & 15.7 & 27.2 & 39.1 & 8.46 & 2.55 & 29.84 & 3/3/3 \\
+  &        & 8 & 506 & 792 & 870 & 25.5 & 113.1 & 138.8 & 7.87 & 2.50 & 38.83 & 3/3/3 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(d): solver settings (base), \texttt{MIPFocus=1} (MF1) and
+\texttt{MIPFocus=3} (MF3), means over three seeds. opt.: runs (of 3) proved optimal
+in 300~s.}
+\label{tab:3d}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lr rrr rrr}
+\toprule
+& & \multicolumn{3}{c}{incumbent above $z^*_{IP}$ (\%)} & \multicolumn{3}{c}{best bound below $z^*_{IP}$ (\%)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+form & $r$ & base & MF1 & MF3 & base & MF1 & MF3 \\
+\midrule
+CFL   & 4 & 0.09 & 0.02 & 0.24 & 0.56 & 2.00 & 0.29 \\
+      & 8 & 0.67 & 0.43 & 0.90 & 2.73 & 5.19 & 0.99 \\
+CFL-C & 2 & 0.05 & 0.00 & 0.30 & 0.40 & 1.64 & 0.31 \\
+      & 4 & 1.21 & 0.00 & 3.33 & 3.82 & 6.10 & 2.41 \\
+      & 8 & 1.28 & 0.00 & 8.00 & 7.40 & 11.36 & 5.04 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(d): where the weak formulations stand at the end of the runs on
+family L (means over three seeds; most of these runs hit the 300~s limit).
+$z^*_{IP}$ is the best value found by any run of the track; every one of these values
+was proved optimal by some run.}
+\label{tab:3d-limit}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/part3d_L_CFL-C_r8_s401.png}
+\caption{Part 3(d): incumbent (dashed) and best bound (solid) against the nodes
+explored for (CFL-C) on family L, $r=8$, seed 401, in 300~s; dotted: $z^*_{IP}$.
+The x-axes differ: \texttt{MIPFocus=1} explores 53{,}667 nodes, the other two runs
+235{,}161 and 267{,}540. The first incumbent of \texttt{MIPFocus=1}, at 1{,}744{,}709,
+is far above the plotted range.}
+\label{fig:3d}
+\end{figure}
+
+\runinheading{Results.} The two settings pull in opposite directions, and the large,
+weak instances show it most clearly (Table~\ref{tab:3d-limit} and Figure~\ref{fig:3d}).
+\texttt{MIPFocus=1} has an incumbent within 0.4~s in every run on family L, but this first
+incumbent is poor: it costs 2.2 to 9.3 times $z^*_{IP}$. It then improves quickly, and
+on (CFL-C) it ends with the best known solution on all nine instances, while the base
+runs stay up to 1.3\% above. Its bound, however, rises the slowest, it explores two to
+four times fewer nodes in 300~s on the weak formulations, and it proves optimality on the fewest instances.
+\texttt{MIPFocus=3} does the opposite: its bound is the highest at the time limit in
+every row of Table~\ref{tab:3d-limit}, but its first incumbent comes late (8 to 23~s on
+the weak formulations, 30 to 74~s on the strong ones) and stays poor. In
+Figure~\ref{fig:3d} the incumbent of \texttt{MIPFocus=3} never improves after it is
+found, 8.8\% above $z^*_{IP}$, so its final gap (13.0\%) is worse than the base run's
+(8.9\%) even though its bound is better.
+
+On family S, where every run finishes, \texttt{MIPFocus=3} needs the fewest nodes in
+8 of the 12 rows, including all six Track~C rows (for example 43 against 108 for
+(CFL+), $r=4$), and
+\texttt{MIPFocus=1} is the slowest setting everywhere (0.11 to 0.22~s against 0.02 to
+0.11~s). On the strong formulations of family L, which all solve, both settings are
+slower than the base run; for the strong formulations the default balance of the two
+goals is the best choice.
+
+\runinheading{Depth-first and best-first search.} % TODO: check against Example 5.3.2 and Exercise 11 of Section 5.3.
+\texttt{MIPFocus=1} behaves like depth-first search: dives reach the leaves of the tree
+quickly, where the LP solutions are integral, so incumbents come early and improve
+often, but the open nodes near the root, which hold the lowest bounds, are left
+unexplored, so the best bound rises slowly. \texttt{MIPFocus=3} behaves like best-first
+search: it always expands the open node with the lowest bound, which raises the best
+bound as fast as possible. When the run finishes, best-first search explores only
+nodes whose bound is below $z^*_{IP}$, which no rule can avoid, and this is why it
+needs the fewest nodes on family S. Its incumbents, however, come only when the
+lowest-bound node happens to have an integral LP solution. Without an incumbent no
+node can be pruned by bound, and a poor incumbent prunes few nodes. This is why the
+default, which dives for incumbents and otherwise explores by bound, is the most
+robust of the three.
+
+\runinheading{Which child should a dive explore first?} A dive should take the child
+$y_i = 1$ first. In (CFL), fixing $y_i = 1$ keeps the LP solution of the parent
+feasible: only $y_i$ moves, from its fractional value up to 1, and the capacity
+constraint $\sum_j x_{ij} \le q_i y_i$ only becomes looser. The child's LP bound
+therefore rises by at most $f_i(1 - \bar y_i)$, and the child is never infeasible.
+Repeating this, a dive that always rounds up reaches a feasible integer point: any
+$y \ge \bar y$ with $y \in \{0,1\}^{|I|}$ keeps $\bar x$ feasible. This gives an
+incumbent quickly, which is what a dive is for. The child $y_i = 0$ removes capacity
+$q_i$; the LP must move the demand served by site $i$ to other sites, and a sequence of
+such fixings can make a node infeasible, so the dive ends without an incumbent. The same
+holds in (CFL+), since $x_{ij} \le d_j y_i$ also only loosens when $y_i$ rises. In
+Track~C, the safe choice is the up branch on the large module, $y_{il} = 1$: its
+capacity $2q_i$ is at least $q_i y_{is} + 2 q_i y_{il}$ whenever
+$y_{is} + y_{il} \le 1$, so it is the large module whose up branch keeps the parent's
+LP solution feasible. The $y_i = 0$ child is the better choice when the goal is to raise
+the bound, as in best-first search: its LP must pay for the lost capacity, so it is
+the child whose bound changes more.
+
+% ---------------------------------------------------------------------------
+\subsection{Cut generation}
+% ---------------------------------------------------------------------------
+
+\runinheading{Setup.} With \texttt{Presolve=0} and \texttt{Heuristics=0} we turned the
+cuts back on, once for all classes (\texttt{Cuts=2}) and once for implied bound cuts
+alone (\texttt{Cuts=0}, \texttt{ImpliedCuts=2}). $z_{\text{root}}$ is the best bound
+on the last line of the log that still shows 0 explored nodes. Table~\ref{tab:3e}
+reports the fraction of the root gap that it closes,
+$(z_{\text{root}} - z^*_{LP})/(z^*_{IP} - z^*_{LP})$, with $z^*_{LP}$ the LP bound of
+the same formulation from (a), together with the node count and the time.
+Table~\ref{tab:3e-classes} lists the cut classes reported by the \texttt{Cuts=2} runs.
+
+Even with \texttt{Cuts=0}, $z_{\text{root}}$ is slightly above $z^*_{LP}$ (base
+column, up to 0.12 of the gap): Gurobi tightens the root node after the first LP solve
+without adding cuts. For example, for (CFL) on S, $r=8$, seed 401, the log shows
+$z^*_{LP} = 37{,}509.66$ and then $z_{\text{root}} = 38{,}142.31$.
+
+\runinheading{Prediction.} % TODO: the team's prediction before the runs.
+\todo{We expected implied bound cuts to bring the (CFL) root bound to
+$z^*_{LP}(\text{CFL+})$ and to add nothing to (CFL+), \dots}
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llr rrr rrr rrr r c}
+\toprule
+& & & \multicolumn{3}{c}{gap closed at the root} & \multicolumn{3}{c}{nodes} & \multicolumn{3}{c}{time (s)} & IB root $-$ & opt. \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}\cmidrule(lr){14-14}
+fam. & form & $r$ & base & all & IB & base & all & IB & base & all & IB & $z^*_{LP}(+)$ & b/a/IB \\
+\midrule
+S & CFL    & 2 & 0.08 & 0.81 & 0.49 & 179 & 33 & 147 & 0.03 & 0.09 & 0.04 & 0 & \\
+  &        & 4 & 0.10 & 0.96 & 0.93 & 171 & 44 & 60 & 0.03 & 0.08 & 0.06 & $+52$ & \\
+  &        & 8 & 0.12 & 0.92 & 0.97 & 178 & 1 & 46 & 0.02 & 0.07 & 0.09 & $-107$ & \\
+  & CFL+   & 2 & 0.01 & 0.70 & 0.01 & 179 & 104 & 179 & 0.07 & 0.19 & 0.07 & & \\
+  &        & 4 & 0.01 & 0.69 & 0.01 & 108 & 1 & 108 & 0.11 & 0.10 & 0.10 & & \\
+  &        & 8 & 0.00 & 0.66 & 0.00 & 29 & 1 & 29 & 0.08 & 0.08 & 0.07 & & \\
+  & CFL-C  & 2 & 0.09 & 0.93 & 0.81 & 390 & 40 & 136 & 0.04 & 0.12 & 0.07 & $-8$ & \\
+  &        & 4 & 0.08 & 0.97 & 0.93 & 722 & 38 & 83 & 0.07 & 0.25 & 0.12 & 0 & \\
+  &        & 8 & 0.04 & 0.97 & 0.98 & 466 & 124 & 74 & 0.04 & 0.25 & 0.16 & $-20$ & \\
+  & CFL-C+ & 2 & 0.00 & 0.61 & 0.00 & 143 & 1 & 143 & 0.11 & 0.23 & 0.10 & & \\
+  &        & 4 & 0.01 & 0.79 & 0.01 & 68 & 1 & 68 & 0.10 & 0.17 & 0.10 & & \\
+  &        & 8 & 0.00 & 0.63 & 0.00 & 27 & 1 & 27 & 0.08 & 0.14 & 0.08 & & \\
+\midrule
+L & CFL    & 2 & 0.02 & 0.81 & 0.76 & 6{,}817 & 1{,}178 & 1{,}659 & 17.7 & 8.0 & 5.3 & 0 & 3/3/3 \\
+  &        & 4 & 0.02 & 0.94 & 0.93 & 130{,}020 & 1{,}889 & 1{,}697 & 242.2 & 39.2 & 16.0 & $-8$ & 1/3/3 \\
+  &        & 8 & 0.04 & 0.95 & 0.95 & 193{,}386 & 2{,}040 & 3{,}140 & 300.0 & 59.8 & 49.0 & $-21$ & 0/3/3 \\
+  & CFL+   & 2 & 0.04 & 0.57 & 0.04 & 694 & 690 & 720 & 4.3 & 19.3 & 7.6 & & 3/3/3 \\
+  &        & 4 & 0.00 & 0.40 & 0.00 & 1{,}554 & 854 & 1{,}552 & 16.0 & 38.1 & 27.3 & & 3/3/3 \\
+  &        & 8 & 0.00 & 0.26 & 0.00 & 721 & 568 & 721 & 29.3 & 72.4 & 52.9 & & 3/3/3 \\
+  & CFL-C  & 2 & 0.07 & 0.92 & 0.07 & 121{,}187 & 3{,}346 & 7{,}707 & 241.3 & 41.3 & 43.7 & $-8{,}864$ & 2/3/3 \\
+  &        & 4 & 0.04 & 0.96 & 0.04 & 174{,}051 & 2{,}038 & 45{,}106 & 300.0 & 66.0 & 285.2 & $-26{,}306$ & 0/3/1 \\
+  &        & 8 & 0.02 & 0.93 & 0.02 & 249{,}266 & 4{,}164 & 68{,}352 & 300.0 & 252.5 & 300.0 & $-50{,}518$ & 0/3/0 \\
+  & CFL-C+ & 2 & 0.00 & 0.19 & 0.00 & 2{,}221 & 1{,}728 & 2{,}092 & 22.3 & 43.7 & 39.9 & & 3/3/3 \\
+  &        & 4 & 0.00 & 0.53 & 0.00 & 504 & 403 & 512 & 15.7 & 44.3 & 27.2 & & 3/3/3 \\
+  &        & 8 & 0.00 & 0.63 & 0.00 & 506 & 1{,}040 & 506 & 25.5 & 207.2 & 37.6 & & 3/2/3 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(e): solver settings (base), \texttt{Cuts=2} (all) and implied bound
+cuts alone (IB), means over three seeds. Gap closed:
+$(z_{\text{root}}-z^*_{LP})/(z^*_{IP}-z^*_{LP})$. IB root $-\,z^*_{LP}(+)$: root bound of
+the IB run of the weak formulation minus the LP bound of the strong formulation of the
+same track (for reference, $z^*_{LP}(+)$ is about $50{,}000$ on S and $190{,}000$ to
+$290{,}000$ on L). opt.: runs (of 3) proved optimal in 300~s.}
+\label{tab:3e}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{ll p{0.72\textwidth}}
+\toprule
+fam. & form & cut classes in the logs of the \texttt{Cuts=2} runs (total over 9 instances) \\
+\midrule
+S & CFL    & Implied bound 1171, MIR 142, Lift-and-project 48, Gomory 42, Flow cover 33, Relax-and-lift 33, RLT 7, Network 3, Inf proof 2 \\
+  & CFL+   & MIR 189, Lift-and-project 42, Flow cover 16, Gomory 13, Inf proof 4, Network 3, Cover 1 \\
+  & CFL-C  & Implied bound 2208, Flow cover 436, MIR 309, RLT 259, Gomory 41, Lift-and-project 34, Relax-and-lift 33, Inf proof 1 \\
+  & CFL-C+ & RLT 94, Flow cover 64, Lift-and-project 57, MIR 34, Gomory 32, Cover 2, Inf proof 1, Implied bound 1 \\
+\midrule
+L & CFL    & Implied bound 9505, MIR 1294, Lift-and-project 328, Relax-and-lift 323, Flow cover 146, RLT 15, Mixing 7, Inf proof 5, Gomory 5, Cover 1 \\
+  & CFL+   & MIR 1303, Lift-and-project 312, Flow cover 59, Implied bound 29, Inf proof 17, Cover 3, Gomory 1 \\
+  & CFL-C  & Implied bound 16346, Flow cover 1977, MIR 609, Relax-and-lift 586, RLT 571, Lift-and-project 119, Gomory 40, Mixing 11 \\
+  & CFL-C+ & RLT 318, Lift-and-project 195, Flow cover 151, MIR 111, Inf proof 7, Gomory 2 \\
+\bottomrule
+\end{tabular}
+\caption{Part 3(e): cut classes and counts from the ``Cutting planes'' block of the
+\texttt{Cuts=2} logs. These are the cuts in the final model, root and tree together.}
+\label{tab:3e-classes}
+\end{table}
+
+\runinheading{Gap closed, nodes and time.} With all cuts, the root closes 81\% to 97\%
+of the gap of the weak formulations, and 19\% to 79\% of the much smaller gap of the
+strong ones. On the weak formulations this is decisive. On family L, (CFL) and (CFL-C)
+proved optimality in 1 of the 12 base runs with $r \ge 4$ and in all 12 runs with
+\texttt{Cuts=2}, with 60 to 95 times fewer nodes (the base counts are nodes explored
+in 300~s, so the true ratio is larger). On family S, several instances are
+solved at the root (1 node). On the strong formulations the picture is mixed; we
+return to it at the end.
+
+\runinheading{Implied bound cuts and (CFL+).} Implied bound cuts alone bring the
+(CFL) root bound to $z^*_{LP}(\text{CFL+})$: the mean difference per ratio is $-107$ to
+$+52$ on S, within 0.2\%, and $-21$ to 0 on L. On (CFL+) they close nothing beyond the root
+tightening of the base run (same gap closed, same node count). Part~1(b) explains
+this. The inequalities $x_{ij} \le d_j y_i$ that define (CFL+) are exactly implied
+bound inequalities: $x_{ij}$ has the bound $d_j$, and $y_i = 0$ forces $x_{ij} = 0$
+through the capacity constraint, so $x_{ij} \le d_j y_i$ is valid. These are the cuts
+Gurobi generates. Once all violated ones are added, the root LP is the LP relaxation
+of (CFL+), so $z_{\text{root}} = z^*_{LP}(\text{CFL+})$. In (CFL+) they are already
+constraints, so no cut is violated, which is also why the \texttt{Cuts=2} logs of
+(CFL+) report almost no implied bound cuts (0 on S, 29 on L, against 1{,}171 and
+9{,}505 for (CFL)). The small differences come from the root tightening, which can
+push the bound slightly above $z^*_{LP}(\text{CFL+})$, and from Gurobi stopping the
+cut loop before every violated cut is added.
+
+\todo{Track C, check before submitting.} On family S, implied bound cuts also bring
+(CFL-C) to within 20 of $z^*_{LP}(\text{CFL-C+})$, although the (CFL-C+) inequality
+$x_{ij} \le d_j(y_{is} + y_{il})$ has two binaries and is not a single-variable implied
+bound. On family L they close only 2\% to 7\% of the (CFL-C) root gap. The log of
+(CFL-C), $r=4$, seed 401, shows that Gurobi ran a single round of cuts at the root
+(177{,}292 to 178{,}081) and then branched. The 1{,}014 implied bound cuts it reports
+were added mostly in the tree, and the run ended at a 0.29\% gap against 4.9\% for the
+base run. % TODO: say which implied-bound inequalities Gurobi derives in Track C, and why it stops the root cut loop early on L.
+
+\runinheading{Cover inequalities.} Cover cuts are almost absent: at most 3 per family and
+formulation over nine instances, and none at all for four of the eight. The cover inequalities of Section~5.5.4 are
+derived from a knapsack row in binary variables only, $\sum_i a_i y_i \le b$. No row of
+our formulations has this form: each capacity row
+$\sum_j x_{ij} \le q_i y_i$ has a single binary and continuous $x$. Gurobi instead
+separates the mixed-integer analogues of covers for these rows, flow cover cuts
+(single-node flow sets), which appear for every formulation and are among the largest
+classes in Track~C. \todo{The few cover cuts presumably come from rows that Gurobi aggregates
+into a pure binary knapsack, for example $\sum_i q_i y_i \ge \sum_j d_j$ from Part~2(e),
+which is the sum of the demand and capacity rows; we have not checked this.}
+
+\runinheading{A stronger root does not always give a shorter time.} % TODO: check against Definition 5.5.9.
+In branch and cut (Section~5.5.6, Definition~5.5.9), cuts are separated and added at
+the root and at other nodes, and every cut becomes a row of the LP that is re-solved
+at every later node. A stronger root bound reduces the number of nodes, but each node
+then costs more: separation rounds take time, and the LPs are larger, so each needs
+more simplex iterations. When the formulation is already strong, the remaining gap is
+small and the tree is small anyway, so the extra cost per node outweighs the nodes
+saved. On family L, (CFL+), $r=4$, \texttt{Cuts=2} closes 40\% of the root gap and
+almost halves the nodes (1{,}554 to 854), but the time more than doubles (16.0~s to
+38.1~s); on (CFL+), $r=8$, the nodes fall by 21\% and the time rises from 29.3~s to
+72.4~s. On S the same happens on a smaller scale ((CFL+), $r=2$: 179 to 104 nodes, 0.07~s
+to 0.19~s). \todo{Unexpected: on family L, (CFL-C+), $r=8$, \texttt{Cuts=2} raises the root
+bound on all three seeds (for seed 401 from 188{,}446 to 190{,}469) and still
+\emph{doubles} the node count (506 to 1{,}040), takes 207~s instead of 25.5~s and
+misses the time limit on seed 402. A stronger root bound alone should not produce a
+larger tree; explain (different branching decisions on the new LP solutions?).}
+On the weak formulations, by contrast, the root gap is so large that closing it saves
+far more nodes than the cuts cost: (CFL), L, $r=8$, solves in 60~s with cuts and is not
+solved in 300~s without them.

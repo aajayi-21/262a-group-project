@@ -1,8 +1,8 @@
 """Part 2(c): the subgradient method on the Lagrangian dual of (CFL).
 
-    python part2c.py          # family S
-    python part2c.py L        # family L
-    python part2c.py S L      # both
+    python work/part2c.py          # family S
+    python work/part2c.py L        # family L
+    python work/part2c.py S L      # both
 
 For each instance (seeds 401, 402, 403; ratios 2, 4, 8) the script computes
     z_lp_cfl, z_lp_cflp   LP bounds of (CFL) and (CFL+)
@@ -22,7 +22,8 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Part 1'))
+PART2 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # Part 2/
+sys.path[:0] = [PART2, os.path.join(PART2, '..', 'Part 1')]
 import pyomo.environ as pyo                                   # noqa: E402
 from cfl_data import family                                   # noqa: E402
 from cfl_model import GUROBI_SETTINGS, build_cfl, solve       # noqa: E402
@@ -75,10 +76,10 @@ def run(fam):
 
 
 if __name__ == '__main__':
-    os.makedirs('results', exist_ok=True)
+    os.makedirs(os.path.join(PART2, 'results'), exist_ok=True)
     for fam in sys.argv[1:] or ['S']:
         rows = run(fam)
-        with open(os.path.join('results', f'part2c_{fam}.csv'), 'w', newline='') as fh:
+        with open(os.path.join(PART2, 'results', f'part2c_{fam}.csv'), 'w', newline='') as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)

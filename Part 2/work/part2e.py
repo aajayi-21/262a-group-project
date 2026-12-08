@@ -15,8 +15,8 @@ rest is a 0-1 knapsack (Definition 5.1.2) in z_i = 1 - y_i over the sites
 with v_i > 0, solved exactly by dynamic programming over the integer
 capacities: best[k] = cheapest set of v_i > 0 sites with capacity >= k.
 
-    python part2e.py          # check the oracles, then families S and L
-    python part2e.py S        # one family
+    python work/part2e.py          # check the oracles, then families S and L
+    python work/part2e.py S        # one family
 
 For each instance it reports four Lagrangian bounds, all from the same
 subgradient settings: lambda^0 = min_i c_ij, Polyak step with UB = z_ip,
@@ -38,12 +38,12 @@ import time
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Part 1'))
+PART2 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # Part 2/
+sys.path[:0] = [PART2, os.path.join(PART2, '..', 'Part 1')]
 from cfl_data import family                                   # noqa: E402
 from lagrangian import arrays, lagrangian, subgradient        # noqa: E402
 
 PATIENCE, MAX_ITER = 100, 20000
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 # ---------------------------------------------------------------- site values
@@ -118,12 +118,10 @@ def knapsack_oracle(bounded):
 
 
 def plain_oracle(bounded):
-    """Lagrangian problem without the knapsack row (parts c and d)."""
-    if bounded:
-        return lagrangian
-
+    """Lagrangian problem without the knapsack row (parts c and d), in this
+    file's sign convention (lagrangian() uses the opposite sign of lam)."""
     def oracle(lam, c, f, q, d):
-        v, xopen = site_values(lam, c, f, q, d, bounded=False)
+        v, xopen = site_values(lam, c, f, q, d, bounded)
         y = v < 0
         x = np.where(y[:, None], xopen, 0.0)
         return lam @ d + v[y].sum(), d - x.sum(axis=0), x, y
@@ -156,14 +154,15 @@ def check(trials=20, seed=0):
                 assert q[y].sum() >= D
                 wp = plain_oracle(bounded)(lam, c, f, q, d)[0]
                 assert w >= wp - 1e-6
+            # lagrangian() adds +lam_j (sum_i x_ij - d_j), this file -lam_j: same w at -lam
             assert abs(site_values(lam, c, f, q, d, True)[0]
-                       .clip(max=0).sum() + lam @ d - lagrangian(lam, c, f, q, d)[0]) < 1e-6
+                       .clip(max=0).sum() + lam @ d - lagrangian(-lam, c, f, q, d)[0]) < 1e-6
     print(f'knapsack oracles match brute force on {3 * trials} multipliers x 2 versions')
 
 
 # ----------------------------------------------------------------------- run
 def reference(fam):
-    with open(os.path.join(HERE, 'results', f'part2c_{fam}.csv')) as fh:
+    with open(os.path.join(PART2, 'results', f'part2c_{fam}.csv')) as fh:
         return {(int(r['seed']), int(r['ratio'])): r for r in csv.DictReader(fh)}
 
 
@@ -198,7 +197,7 @@ if __name__ == '__main__':
     check()
     for fam in sys.argv[1:] or ['S', 'L']:
         rows = run(fam)
-        with open(os.path.join(HERE, 'results', f'part2e_{fam}.csv'), 'w', newline='') as fh:
+        with open(os.path.join(PART2, 'results', f'part2e_{fam}.csv'), 'w', newline='') as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)

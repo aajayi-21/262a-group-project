@@ -1,9 +1,9 @@
 """Part 2(d): the Lagrangian bound with and without x_ij <= d_j, and a warm start
 at the LP duals of (CFL+).
 
-    python part2d.py          # family S
-    python part2d.py L        # family L
-    python part2d.py S L      # both
+    python work/part2d.py          # family S
+    python work/part2d.py L        # family L
+    python work/part2d.py S L      # both
 
 Needs results/part2c_<family>.csv from part2c.py, for UB = z_ip (the IPs are
 not solved again).  For each instance the script
@@ -25,7 +25,8 @@ import csv
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Part 1'))
+PART2 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # Part 2/
+sys.path[:0] = [PART2, os.path.join(PART2, '..', 'Part 1')]
 import numpy as np                                            # noqa: E402
 from cfl_data import family                                   # noqa: E402
 from cfl_model import build_cfl, solve                        # noqa: E402
@@ -36,7 +37,7 @@ MAX_ITER = 20000
 
 
 def run(fam):
-    with open(os.path.join('results', f'part2c_{fam}.csv')) as fh:
+    with open(os.path.join(PART2, 'results', f'part2c_{fam}.csv')) as fh:
         z_ips = {(int(r['seed']), int(r['ratio'])): float(r['z_ip']) for r in csv.DictReader(fh)}
     rows = []
     for (seed, ratio), z_ip in z_ips.items():
@@ -76,7 +77,7 @@ def run(fam):
 if __name__ == '__main__':
     for fam in sys.argv[1:] or ['S']:
         rows = run(fam)
-        with open(os.path.join('results', f'part2d_{fam}.csv'), 'w', newline='') as fh:
+        with open(os.path.join(PART2, 'results', f'part2d_{fam}.csv'), 'w', newline='') as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)

@@ -163,20 +163,76 @@ def test_root_bound_between_lp_and_ip(runs, lp, best):
     assert all(close_or_below(a, b, b) for a, b in zip(t['root_bound'], t['z_ip']))
 
 
-def test_lagrangian_bound_below_ip(best):
-    """Part 2: w* <= z_IP for (CFL) on families S and L."""
-    found = False
-    for fam in ('S', 'L'):
-        path = os.path.join(PART2, 'results', f'part2c_{fam}.csv')
-        if not os.path.exists(path):
-            continue
-        part2 = pd.read_csv(path)
-        b = best[(best['family'] == fam) & (best['track'] == 'base')]
-        t = part2.merge(b, on=['family', 'ratio', 'seed'])
-        found = found or not t.empty
-        assert all(close_or_below(w, z, z) for w, z in zip(t['w_star'], t['z_ip_y']))
-    if not found:
-        pytest.skip('no Part 2 results matching Part 3 instances')
+# Every Lagrangian value Part 2 reports for (CFL), with the LP whose value is
+# the Lagrangian dual's maximum.  Relaxing the demand rows leaves one problem
+# per site whose convex hull is its LP relaxation (Part 1), so the maximum is
+# z_LP(CFL+) with x_ij <= d_j kept and z_LP(CFL) with it dropped.  The
+# aggregate capacity row of 2(e) couples the sites, so those bounds may
+# exceed both LPs and have no LP ceiling (None).
+PART2_BOUNDS = [
+    ('part2c', 'w_star',     'z_lp_cflp'),   # (c) bounds kept, cold start
+    ('part2d', 'w_nobounds', 'z_lp_cfl'),    # (d) bounds dropped, cold start
+    ('part2d', 'w0_warm',    'z_lp_cflp'),   # (d) w at the CFL+ LP duals
+    ('part2d', 'w_warm',     'z_lp_cflp'),   # (d) best w from the warm start
+    ('part2d', 'min_w_warm', 'z_lp_cflp'),   # (d) worst w along that run
+    ('part2d', 'w0_warm_nb', 'z_lp_cfl'),    # (d) CFL+ duals, bounds dropped
+    ('part2d', 'w_warm_nb',  'z_lp_cfl'),    # (d) warm start, bounds dropped
+    ('part2e', 'w_c',        'z_lp_cflp'),   # (e) bounds kept, no row
+    ('part2e', 'w_d',        'z_lp_cfl'),    # (e) bounds dropped, no row
+    ('part2e', 'w_c_knap',   None),          # (e) bounds kept, capacity row
+    ('part2e', 'w_d_knap',   None),          # (e) bounds dropped, capacity row
+]
+BOUND_IDS = [f'{stage}-{col}' for stage, col, _ in PART2_BOUNDS]
+
+
+def part2_results(stage):
+    """results/<stage>_S.csv and _L.csv of Part 2, stacked."""
+    files = [os.path.join(PART2, 'results', f'{stage}_{fam}.csv') for fam in ('S', 'L')]
+    files = [f for f in files if os.path.exists(f)]
+    if not files:
+        pytest.skip(f'no Part 2 results/{stage}_*.csv')
+    return pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+
+
+@pytest.mark.parametrize('stage,col,lp_col', PART2_BOUNDS, ids=BOUND_IDS)
+def test_lagrangian_bound_below_ip(stage, col, lp_col, best):
+    """Part 2: every reported w <= z_IP of (CFL), against both the IP value
+    Part 2 solved for itself and the best value any Part 3 run found."""
+    t = part2_results(stage)
+    bad = t[[not close_or_below(w, z, z) for w, z in zip(t[col], t['z_ip'])]]
+    assert bad.empty, bad[['family', 'ratio', 'seed', col, 'z_ip']]
+
+    b = best[best['track'] == 'base'][['family', 'ratio', 'seed', 'z_ip']]
+    t = t.merge(b.rename(columns={'z_ip': 'z_ip_part3'}), on=['family', 'ratio', 'seed'])
+    assert not t.empty, 'no Part 3 runs match the Part 2 instances'
+    bad = t[[not close_or_below(w, z, z) for w, z in zip(t[col], t['z_ip_part3'])]]
+    assert bad.empty, bad[['family', 'ratio', 'seed', col, 'z_ip_part3']]
+
+
+def test_part2_ip_matches_part3(best):
+    """Part 2 solved (CFL) once per instance under a time limit.  Where it
+    proved optimality its z_IP equals Part 3's; where it did not, its
+    incumbent is no better than the best value found in Part 3."""
+    t = part2_results('part2c').merge(
+        best[best['track'] == 'base'][['family', 'ratio', 'seed', 'z_ip']],
+        on=['family', 'ratio', 'seed'], suffixes=('', '_part3'))
+    assert not t.empty
+    opt = t[t['ip_optimal'] == True]                                 # noqa: E712
+    bad = opt[(opt['z_ip'] - opt['z_ip_part3']).abs() > REL_TOL * opt['z_ip_part3']]
+    assert bad.empty, bad[['family', 'ratio', 'seed', 'z_ip', 'z_ip_part3']]
+    rest = t[t['ip_optimal'] != True]                                # noqa: E712
+    assert all(close_or_below(p3, p2, p3) for p2, p3 in zip(rest['z_ip'], rest['z_ip_part3']))
+
+
+@pytest.mark.parametrize('stage,col,lp_col',
+                         [b for b in PART2_BOUNDS if b[2]],
+                         ids=[i for i, b in zip(BOUND_IDS, PART2_BOUNDS) if b[2]])
+def test_lagrangian_bound_below_its_lp(stage, col, lp_col):
+    """Part 2: w <= z_LP(CFL+) with x_ij <= d_j kept, w <= z_LP(CFL) without.
+    The CSVs round to cents, hence the 0.01 slack."""
+    t = part2_results(stage)
+    bad = t[t[col] > t[lp_col] + 0.01 + 1e-6 * t[lp_col].abs()]
+    assert bad.empty, bad[['family', 'ratio', 'seed', col, lp_col]]
 
 
 def test_heuristic_value_is_an_upper_bound(runs, best):

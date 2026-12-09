@@ -16,7 +16,76 @@
 \subsection{Scaling}
 
 \section*{Consistency checks}
-% Summarize repository tests and explain any failed checks.
+% Generated from Part 3/tests/test_consistency.py; rerun the tests and update
+% the counts below whenever results change.  A failing check stays in the
+% table, marked as failed, with an explanation.
+Every number in this report comes from a saved results file, and
+\texttt{Part 3/tests/test\_consistency.py} checks these files against each
+other. Run it with \texttt{cd "Part 3" \&\& python -m pytest tests -v}. The
+tests read the saved results and run no optimization. A check whose results
+do not exist yet is skipped, not passed. Table~\ref{tab:consistency} lists the
+checks; parametrized checks run as one test per Part~2 bound, giving 34
+tests. On the current results all 34 tests pass.
+
+Two runs that both report \emph{optimal} may differ by Gurobi's default
+\texttt{MIPGap}, so comparisons of IP values allow a relative tolerance of
+$10^{-4}$. LP comparisons allow $10^{-6}$. The Part~2 files round to cents,
+so comparisons with them allow a further $0.01$.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Consistency checks run on the saved results. ``Instance'' means one
+  of the 18 instances (families S and L, seeds 401--403, ratios 2, 4, 8);
+  Part~3 checks are made per instance and track.}
+\label{tab:consistency}
+\begin{tabular}{@{}p{0.47\linewidth}p{0.36\linewidth}l@{}}
+\toprule
+Check & Scope & Result \\
+\midrule
+Every incumbent is feasible: constraints rechecked from the instance data,
+  $y$ integral, objective recomputed from $(x,y)$
+  & all 648 Part~3 runs; largest violation $0$ & pass \\
+All settings reach the same $z^*$
+  & 36 instance--track pairs, 9--18 runs proved optimal in each; largest
+    spread $0$ & pass \\
+No proved lower bound exceeds any incumbent of the same instance and track
+  & 648 runs, including the 101 that hit the time limit & pass \\
+$z^*_{\mathrm{LP}} \le z^*_{\mathrm{IP}}$
+  & 72 LP values: (CFL), (CFL$^+$), (CFL-C), (CFL-C$^+$) & pass \\
+$z^*_{\mathrm{LP}}(\text{CFL}^+) \ge z^*_{\mathrm{LP}}(\text{CFL})$, same for
+  Track~C & 36 pairs & pass \\
+$z^*_{\mathrm{LP}} \le$ root bound $\le z^*_{\mathrm{IP}}$
+  & 648 runs & pass \\
+$w \le z^*_{\mathrm{IP}}$ for every Lagrangian value of Part~2, against
+  Part~2's own IP value and the best value found in Part~3
+  & 11 values of 2(c)--(e), each on 18 instances & pass \\
+$w \le z^*_{\mathrm{LP}}(\text{CFL}^+)$ with $x_{ij}\le d_j$ kept,
+  $w \le z^*_{\mathrm{LP}}(\text{CFL})$ without it
+  & the 9 values of 2(c)--(e) without the capacity row, 18 instances & pass \\
+$z^*(\text{CFL-C}) \le z^*(\text{CFL})$
+  & 18 instances & pass \\
+Part~1 and Part~3 agree on family S ($z^*$ and $z^*_{\mathrm{LP}}$)
+  & 9 instances, 4 formulations & pass \\
+Part~2 and Part~3 agree on $z^*_{\mathrm{IP}}$ of (CFL)
+  & 18 instances (see below) & pass \\
+The MIP start of the heuristic costs at least $z^*_{\mathrm{IP}}$
+  & 72 runs & pass \\
+Part~3(f) runs: every incumbent feasible, no bound above an incumbent,
+  optimal runs agree & 60 runs (20--100 sites, 4 formulations, ratio 4),
+  12 at the time limit & pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\runinheading{Part~2 against Part~3.} On family L, Part~2's IP solves of
+(CFL) for seed 402 at ratios 4 and 8 stopped at the time limit. The
+incumbents they report are $222{,}115.72$ and $189{,}733.04$. Part~3 proved
+the optima to be $222{,}038.24$ and $189{,}099.15$, which are 0.03\% and
+0.34\% lower. The check passes because an incumbent that is not proved
+optimal may lie above $z^*$. It does mean that the Part~2 gaps
+$(z_{\mathrm{IP}}-w)/z_{\mathrm{IP}}$ for these two instances are measured
+from an incumbent and overstate the true gaps by about that amount.
 
 \section*{Sources and tool use}
 % Include any additional sources and tools. For each AI use, state where,
